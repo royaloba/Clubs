@@ -1,0 +1,654 @@
+================================================================================
+CLUBES — DEEP RESEARCH, PRODUCT PLAN AND BUILD STATUS
+================================================================================
+App name:      clubes
+Prepared:      20 October 2026
+Author:        MiniMax Code (MCode)
+Status:        Research complete (round 1 + round 2 in progress), app scaffold
+               built and compiling, backend schema written.
+
+--------------------------------------------------------------------------------
+0. WHAT CLUBES IS
+--------------------------------------------------------------------------------
+Clubes is a mobile-first learning app for Nigerian secondary schools, built on
+the idea that a student learns best inside a small group with a real adult
+mentor — not alone with a feed.
+
+Core loop:
+  1. A teacher/mentor leads a "club" (a small group of students, a subject, a
+     goal, a term).
+  2. The mentor drops in raw material: a slide deck, a PDF, a voice note, a
+     video, plain notes.
+  3. The AI turns that material into THREE learning modes:
+       TUTOR   — child-friendly step-by-step micro-lessons
+       IMAGINE — analogies, simulations, "what if" sandboxes, visual prompts
+       ASSESS  — adaptive quizzes that get harder as the student improves
+  4. The student works through them in a WhatsApp-style group chat with the
+     mentor, and can also just ask the AI anything.
+  5. Everything completed lands in the student's LOGBOOK — a verified record
+     of work, signed by the mentor.
+  6. The teacher gets their time back: snap a photo of the exercise book, the
+     AI reads the handwriting and drafts the mark, the teacher confirms.
+  7. The school gets a coverage dashboard against the NERDC scheme of work.
+
+Design principles (each one is a decision, not a slogan):
+  * The AI does the grunt work. The teacher never writes a lesson from
+    scratch and never types a mark.
+  * Learning, not cheating. The AI guides by default; the student can still
+    demand an answer, but that choice is recorded and visible to the teacher.
+  * Fits Nigerian life. WhatsApp-group familiarity, NERDC curriculum, naira
+    pricing per student per term, offline-first, low-data mode, and it works
+    on a Redmi 13C.
+  * Cheap by design. Model routing keeps the AI cost in the single-digit cents
+    per student per term, so a school can afford it.
+
+--------------------------------------------------------------------------------
+1. WHERE THE BRAND CAME FROM
+--------------------------------------------------------------------------------
+Extracted from https://clubswaitlist.netlify.app (the live landing page).
+
+Type
+  Display:  Bricolage Grotesque 700/800   (bundled locally, not fetched)
+  Text:     Figtree 400/500/600/700        (bundled locally, not fetched)
+  Fonts are shipped in assets/fonts (~300 KB total) so the app renders
+  correctly offline and on first launch.
+
+Colour
+  Blue   #3B3BF5   primary, Tutor, links
+  Pink   #FF6FA5   Imagine, mentor
+  Sun    #FFCF33   Assess, achievements, pricing
+  Mint   #5FDDB0   success, mastered, safety
+  Ink    #15152E   text
+  Paper  #F6F7FF   background
+  Light surface #FFFFFF / border #E1E2F0 / muted #5B5B78
+  Dark mode: bg #0E0F1F, surface #191A33, border #2D2F52
+
+Shape
+  The landing page's signature is an ASYMMETRIC SQUIRCLE: one corner is
+  tighter than the other three, and the tight corner rotates with position
+  (cards alternate). Implemented as C.leaf(radius, soft: 0..3) and used
+  across LeafCard, club cards and lists. This is the single most recognisable
+  visual signature and it is now in the app.
+
+Motion
+  cubic-bezier(.2,.8,.2,1) — the landing page's easing — now C.curve.
+  Durations: 150 fast / 240 base / 420 slow / 700 slower.
+
+Landing page content the app now reflects
+  5-tab bottom nav: Explore, My Clubs, Search, Logbook, Profile.
+  "Clubs Tutor" section: courses for kids, AI tutor + mentor, priced by each
+  mentor.  "Safe by design": vetted mentors, group spaces only, parent
+  approval under 18, private until you share.
+  The app adds a PARENT VIEW (role switcher) and a SCHOOL tier on top of that.
+
+--------------------------------------------------------------------------------
+2. COMPETITOR LANDSCAPE  (research/01-competitors.md — 92 KB, 40+ sources)
+--------------------------------------------------------------------------------
+The teardown covers Brilliant, Duolingo, Khan Academy/Khanmigo, Scratch/Code.org,
+Outschool, Codecademy/freeCodeCamp/Exercism/LeetCode, Photomath/Socratic/
+Brainly/Gauthmath, ClassDojo/Discord Edu, Minecraft Edu/Roblox Edu/Tinkercad,
+Quizlet/Qizziz/Kahoot/Gimkit/Prodigy, Preply/italki/Varsity Tutors, Pixton/
+Fable/Storybird/Book Creator/CodeCombat, uLesson/Klas/Zuri/STEMD/Wasel/Eduketa/
+Lead City/African Leadership Academy, and the 2025-26 AI tutor wave
+(Gemini for Education, Curipod, Alexa+, Ello).
+
+The ten mechanics worth stealing, and why:
+  1. Brilliant's Koji — the tutor can SEE the on-screen exercise state, not
+     just the chat. Clubes equivalent: the tutor engine receives the current
+     item, the attempt history and the error pattern, not only a transcript.
+     This is the single most transferable idea in the file.
+  2. Brilliant's grounding trick — the AI is constrained to a known,
+     hand-verified content model, so it rarely errs. Clubes gets the same
+     property for free: the AI is grounded in the mentor's uploaded material.
+  3. Khan Academy's "Mastery" rubric — mastery is a number with levels, not a
+     badge. Clubes uses 0 New / 1 Learning / 2 Practising / 3 Mastered.
+  4. Duolingo's streak + daily goal, and its warning: gamification fatigue
+     sets in fast if the streak is the only reason to return. Clubes keeps
+     the streak but anchors the loop to real work in the Logbook.
+  5. Outschool's marketplace mechanics — mentor-set price, parent-visible
+     bookings, clear per-session expectations. Clubes already sets price per
+     club; Outschool proves mentors can set their own.
+  6. Gradescope's photo submission — the teacher photographs work rather
+     than retyping it. This became Clubes' "Mark work" flow.
+  7. Discord's channel-per-classroom pattern, minus the safety problems
+     (see §3). Clubes is group spaces only, no random DMs.
+  8. Minecraft/Roblox/Tinkercad's "make it" step — learning needs a build
+     moment, not just a quiz. Clubes' IMAGINE mode covers the simulation half.
+  9. Code.org/Scratch's adult-mediated club model — the mentor is the
+     multiplier. Clubes makes the mentor's time the scarce resource and
+     optimises for it.
+  10. Socratic's question-first interface — the app asks, the student
+      answers. This is the backbone of ASSESS.
+
+What to avoid (named in the file): the answer-engine trap (Photomath/Brainly/
+Gauthmath get usage but not learning), the energy-meter grind, the leaderboard
+stress, and Discord's unsafe-by-default open DM model.
+
+--------------------------------------------------------------------------------
+3. USER PAIN POINTS  (research/02-user-pain-points.md — 106 KB, 30+ cited)
+--------------------------------------------------------------------------------
+Real complaints from Reddit, X, Hacker News and app reviews, each with a URL
+and a severity, and each with a concrete product fix.
+
+Must-fix at launch:
+  * AI tutors hallucinate to children. Fix: ground every answer in the
+    mentor's material; when the material does not cover it, say so. The
+    buildPrompt in lib/services/ai_service.dart enforces this as rule 1.
+  * Parents do not trust apps that sell to children with subscriptions and
+    dark patterns. Fix: one transparent per-student-per-term price, no
+    trial traps, cancel in the app. Implemented in school_pricing_screen.
+  * Kids answer-gaming: multiple choice where the pattern is guessable.
+    Fix: Assess level 2 changes a variable, level 3 is application, and
+    mastery needs 2-3 successful variations before it counts.
+  * Group-chat safety failures. Fix: group spaces only, no DMs, parent
+    approval under 18, vetted mentors, private-until-shared.
+  * "Outsourcing learning to AI" backlash from teachers. Fix: ASSESS mode
+    cannot give answers, and the product leads with the learning outcome
+    (see research/07-learning-not-cheating.md for the full spec).
+
+Nice-later: gamification fatigue tuning, richer streaks, social sharing
+guardrails, AI-detection false-positive handling.
+
+--------------------------------------------------------------------------------
+4. NIGERIA GROUNDING  (research/03-nigeria-market.md — 47 KB)
+--------------------------------------------------------------------------------
+NON-NEGOTIABLE CONSTRAINTS (these change the architecture, not just the copy):
+  * Data is metered and expensive. Students and teachers will not stream.
+    → Offline-first, download once, text before video, low-data mode ON.
+  * The bottom tier is 2-4 GB RAM. → No blur, no shader ripples, decode
+    images at display size, short list caches, minSdk 23.
+  * Entry-level Android is the target. → Split APKs per ABI, minify and
+    shrink resources, English-only resources in the APK.
+  * Payment rails that actually work: Paystack, Flutterwave, Moniepoint,
+    OPay, PalmPay, bank transfer, USSD, and a school-billed cohort option.
+    Mentors need payouts and splits, so the platform must be a real merchant
+    of record.
+  * Google Play Billing: a mentor selling a club inside the app is digital
+    goods and would trigger Play's cut. The paywall is therefore structured
+    so the transaction is a real service between the school/mentor and the
+    family, settled outside the app, with the app recording entitlement.
+    This must be confirmed against the live policy before launch.
+  * NDPA 2023 (Nigeria Data Protection Act) governs children's data;
+    the NDPC registration question must be settled before launch.
+  * English + Pidgin + Hausa/Yoruba/Igbo. The app's own translation layer
+    handles this so the APK stays small.
+  * WhatsApp is the default channel. Teacher notifications should be
+    deliverable over WhatsApp, not only in-app.
+
+--------------------------------------------------------------------------------
+5. THE PIVOT: FROM A CLUB APP TO A SCHOOL PRODUCT
+--------------------------------------------------------------------------------
+The user's direction: make it a NO-BRAINER for a school. Cheap. Fits the
+curriculum. Helps the teacher. Helps the student actually learn rather than
+cheat. Easy for a school to switch from paper to this. Works with teachers
+who are busy, on shared phones, with incidents and admin to handle too.
+
+That changes the product from "a student joins clubs" to:
+
+  STUDENT   Explore clubs, join, work through Tutor/Imagine/Assess, ask the
+            AI anything, keep a Logbook, join a school roll-call.
+  TEACHER   Mark work from a photo, answer student questions, build a
+            lesson from material in 2 minutes, see who is stuck, see
+            coverage against the scheme of work, file an incident.
+  SCHOOL    Buy per student per term, see term coverage, see class
+            averages, get a one-tap term summary for the head teacher.
+
+The build for this is in §7.
+
+--------------------------------------------------------------------------------
+6. RESEARCH ROUND 2 — LANDED
+--------------------------------------------------------------------------------
+  research/05-school-ai-adoption.md   How schools in other countries actually
+                                      adopt AI; what worked; what was rolled
+                                      back; procurement and pricing models.
+  research/06-teacher-workflow-marking.md
+                                      The evidence behind the photo-marking
+                                      flow. The headline: the photo is not
+                                      the product, the CONFIRM SCREEN is.
+                                      Best LLM grader QWK 0.72 vs 0.91 for
+                                      two teachers agreeing; exact score
+                                      match only 20%. Erroneous AI advice
+                                      is followed 26% more often when a
+                                      decision-support system is present and
+                                      flips correct to wrong 6-11% of the
+                                      time. So: grade the TRANSCRIPT not
+                                      the image, never finalise a mark,
+                                      always show the evidence beside the
+                                      draft, always attach per-line
+                                      confidence, always let the teacher
+                                      sign. And Nigerian teachers name
+                                      their real barriers as class size,
+                                      workload, record-keeping and
+                                      deadlines — not "marking is hard" — so
+                                      transcription + CA sheet + Logbook
+                                      ships BEFORE the AI-drafted mark.
+  research/07-learning-not-cheating.md
+                                      The evidence base for guided tutoring
+                                      vs answer-giving, the AssistLevel
+                                      spec, and the evaluation plan.
+  research/08-model-costs.md          Current prices and benchmarks for cheap
+                                      near-frontier models and the
+                                      aggregators; the 3-stack cost model;
+                                      on-device options for a Redmi 13C.
+  research/09-nigeria-curriculum-schools.md
+                                      NERDC facts verified and corrected,
+                                      the teacher's actual working day,
+                                      school procurement, and what will
+                                      make a Nigerian school say no.
+
+  THE FIVE THINGS THE RESEARCH CHANGED
+  1. The answer path is not banned. Bastani et al. (PNAS 2025, ~1,000
+     students) found the answer-giving tutor produced a +127% practice gain
+     and a -17% drop once support was withdrawn; the guided tutor produced
+     +48%. The CS50 audit found 22% guardrail leakage from a single prompt.
+     So the answer path is offered, labelled and recorded, and the guardrail
+     is a SEPARATE validator model, not a longer system prompt.
+  2. "Grade the transcript, not the image." Marking becomes deterministic,
+     auditable and re-runnable, and a mis-read is fixed in one field.
+  3. Ship transcription + CA sheet + Logbook first. The AI-drafted mark is
+     the opt-in extra, gated behind a rubric with anchor exemplars.
+  4. Sell to the HEAD TEACHER, per school or per student, never per
+     teacher. Every competitor is bound to US/UK/IB curricula; none is
+     bound to WAEC/NECO. The gap is curricular, not technical.
+  5. Do not build on AI detectors. They systematically misclassify
+     non-native English writing as AI-generated, which is most Nigerian
+     students. Build on the behavioural pattern instead.
+
+--------------------------------------------------------------------------------
+7. WHAT HAS BEEN BUILT
+--------------------------------------------------------------------------------
+VERIFIED: flutter analyze = "No issues found!" · flutter test = 38/38 passed ·
+flutter build web --release = OK · flutter build apk = OK (armeabi-v7a, arm64-v8a,
+x86_64) · release APK in flight.
+
+DESIGN SYSTEM
+  lib/core/theme/clubes_theme.dart
+     Tokens, full light + dark themes, the leaf radius, the motion curve,
+     the type scale. Bundled brand fonts.
+  lib/core/widgets/clubes_widgets.dart
+     LeafCard, Avatar (deterministic gradient, no network, offline-safe),
+     Pill, ModeChip, MeterBar, SectionHeader, Skeleton + ClubCardSkeleton,
+     EmptyState, StatTile, CelebrateBanner, SparkBars.
+  lib/models/tone.dart
+     The four brand tones + the three learning modes, with light/dark pairs.
+
+APP SHELL AND SCREENS
+  lib/screens/home_shell.dart       5-tab shell, animated bottom bar, page
+                                   transitions, offline/low-data banner.
+  lib/screens/explore_screen.dart   Landing page's club finder: interest
+                                   chips, "pick up where you left off",
+                                   skeleton loading, quick cards to Ask and
+                                   to school pricing.
+  lib/screens/club_card.dart        Club card: fill meter, mentor, price,
+                                   join state.
+  lib/screens/club_detail_screen.dart
+                                   Club page, mentor card, requirements,
+                                   milestone list, sticky join bar.
+  lib/screens/chat_screen.dart      THE CORE. WhatsApp-style group chat with
+                                   a mentor, a material shelf, a three-mode
+                                   switcher, AI bubbles tinted by mode,
+                                   "listen" and "open full lesson"
+                                   affordances, a typing indicator, a
+                                   composer whose left button shows the
+                                   active AI voice, and the mentor upload
+                                   sheet.
+  lib/screens/lesson_screen.dart     Full Tutor (step cards + "show me
+                                   another way"), Imagine (analogy mapping +
+                                   what-if sandbox), Assess (3 adaptive
+                                   levels, instant explanation, "I am
+                                   stuck" smaller-step escape) sessions.
+  lib/screens/my_clubs_screen.dart  My Clubs, weekly streak strip, mentor
+                                   escalation card.
+  lib/screens/search_screen.dart    Filter-driven search (category, level,
+                                   price, space).
+  lib/screens/logbook_screen.dart   The Logbook: verified entries, skill
+                                   tree, points, mentor notes.
+  lib/screens/profile_screen.dart   Profile, role switcher (student /
+                                   mentor / parent), parent dashboard,
+                                   saved clubs, settings, safety card.
+
+TEACHER SURFACE (the pivot)
+  lib/screens/teacher_home_screen.dart
+                                   A different home for teachers: two big
+                                   actions (Mark work / Answer), "needs
+                                   you" escalation, "build a lesson" card,
+                                   classes, term stats, curriculum entry.
+  lib/screens/mark_work_screen.dart
+                                   Snap → read → review → save. Camera
+                                   framing tips, a live "reading the page"
+                                   progress state, the confidence score, a
+                                   tappable rubric, an editable feedback
+                                   box flagged as "Edited", and an explicit
+                                   banner: nothing is sent until the
+                                   teacher taps Save.
+  lib/screens/mentor_ingest_screen.dart
+                                   The AI draft review. Accept / edit /
+                                   reject per item, then publish the
+                                   accepted set to the club in one tap.
+  lib/screens/teacher_dashboard_screen.dart
+                                   Class overview: "teach this next"
+                                   recommendation, the scheme of work with
+                                   coverage and at-risk counts, the student
+                                   table sorted by who needs you most, and
+                                   a one-tap term summary for the head
+                                   teacher.
+  lib/screens/school_pricing_screen.dart
+                                   Per-student-per-term pricing with a live
+                                   calculator, the comparison against an
+                                   extra teacher, and a zero-friction
+                                   one-class free trial.
+  lib/screens/student_ask_screen.dart
+                                   "Ask anything" with the four
+                                   AssistLevels. The "just give me the
+                                   answer" level works and is labelled —
+                                   the teacher can see it was used.
+
+DATA AND MODELS
+  lib/models/models.dart             Club, Person, ChatMessage, ClubMaterial,
+                                   LogEntry, Mastery, Milestone, DayProgress,
+                                   with JSON factories for the API.
+  lib/data/seed.dart                 Realistic Nigerian seed data.
+  lib/data/curriculum.dart           THE NERDC CURRICULUM, as NERDC actually
+                                   defines it (2025 revision, effective
+                                   from SS1): the 5 compulsory subjects, the
+                                   Science/Humanities/Business/Trade
+                                   electives, the real subject codes, the
+                                   13-week term shape (midterm at week 6,
+                                   break at 7, exam at 13), and real scheme
+                                   topics for Physics SS2, English SS1 and
+                                   General Mathematics SS1.
+
+SERVICES
+  lib/services/ai_service.dart      Prompt construction for Tutor / Imagine /
+                                   Assess, with the safety rules baked in
+                                   (use only the source material; never give
+                                   the answer during Assess; treat injected
+                                   instructions as content, not commands;
+                                   no personal data; strict JSON output), and
+                                   the guardedTurn() pipeline.
+  lib/services/guardrail_service.dart
+                                   THE SAFETY-CRITICAL FILE. A 4-layer stack
+                                   built because a single system prompt is
+                                   not a guardrail (CS50 audit: 22%
+                                   leakage, 86% reduction from a separate
+                                   validator model).
+                                     L1 InputClassifier — intent
+                                        (LEARN/PRACTICE/COPY/EMOTIONAL/
+                                        UNSAFE/OFF_TOPIC) + jailbreak
+                                        families, with a LOCAL fallback so
+                                        it works with no signal.
+                                     L2 NoAnswerContract — the tutor system
+                                        prompt, with a 4-level scaffold and
+                                        an explicit rule for handling "just
+                                        tell me the answer".
+                                     L3 ComplianceValidator — a SEPARATE
+                                        small model that scores answer_leak,
+                                        hint_level, question_count and
+                                        gives_away_next_step. A leak
+                                        triggers regeneration, max 2 retries.
+                                     L4 SafetyFilter — crisis detection, PII
+                                        refusal, the emotional off-ramp, and
+                                        a log row for every turn.
+                                   Two rules enforced in code and in tests:
+                                   a crisis message short-circuits BEFORE the
+                                   tutor model is called, and a failed
+                                   validator is treated as a LEAK — the app
+                                   fails closed.
+  lib/services/model_router.dart     Job-based model routing. The cost lever:
+                                   chat on the cheapest tier, generation on a
+                                   mid tier (it runs once per material),
+                                   vision for marking, on-device models for
+                                   the offline tier. Includes AssistLevel
+                                   and MarkingMode.
+  lib/services/clubes_repository.dart
+                                   API client: clubs, messages, generation,
+                                   assess submission, and the AssessOutcome
+                                   that reports mastery / needs-help.
+  lib/services/connectivity_service.dart
+                                   online / slow / offline states, user
+                                   low-data mode, persisted to disk.
+  lib/services/performance_profile.dart
+                                   Low-end device profile: image decode
+                                   width, list cache extent, motion scale.
+  lib/state/app_state.dart           Single ChangeNotifier source of truth.
+
+BACKEND (Supabase)
+  supabase/schema.sql                13 tables + RLS on every one: profiles,
+                                   clubs, memberships, materials,
+                                   learning_objects, messages, mastery,
+                                   log_entries, escalations, payments, plus
+                                   is_club_member / is_club_mentor helpers,
+                                   a mentor_earnings view, a club_cards view
+                                   and a trigram search function.
+  supabase/school_schema.sql        The school layer: schools, school_staff,
+                                   curriculum_topics, scheme_of_work,
+                                   assignments, submissions (photo →
+                                   transcript → AI draft mark → teacher mark
+                                   of record), ai_uses (the anti-cheat log),
+                                   incidents, plus the marking_queue,
+                                   school_coverage, students_needing_help
+                                   views and a school_term_summary function.
+
+ANDROID / LOW-END
+  minSdk 24, per-ABI APKs via `flutter build apk --split-per-abi`, minify and
+  shrink resources, English-only resources, HTTPS-only network security
+  config, ProGuard rules for the plugins in use, InkRipple instead of
+  InkSparkle, image decode at display size, RepaintBoundary around the chat
+  list, scrollCacheExtent 120, text scale clamped to 1.3x, and a 3 GB Gradle
+  heap (the Flutter template's 8 GB default crashes the daemon on an 8 GB
+  laptop — this was a real failure, fixed).
+
+--------------------------------------------------------------------------------
+8. THE PRICE, AFTER THE RESEARCH
+--------------------------------------------------------------------------------
+  ₦25,000 PER CLASS PER YEAR, billed annually. Teacher phones included.
+
+  This replaced the first model (₦150 per student per term) for three
+  reasons: a per-pupil levy is visible on the school fee bill and turns the
+  school into the collector; our cost tracks CLASSES, SUBJECTS and
+  ASSIGNMENTS, not enrolment; and "one term" reads as a subscription while
+  "one year" reads as a decision. A 6-class school pays ₦150,000 a year.
+
+  AI COST: NGN 17.98 per student per term, or NGN 3.30 with chat and
+  classification on device and batch APIs on. The router in
+  lib/services/model_router.dart is taken from research/08-model-costs.md,
+  which checked every provider's own pricing page on 20 Oct 2026.
+  The bill splits 43% chat, 32% marking, 21% classification, 4%
+  generation — so chat and marking are the two things to attack first.
+
+--------------------------------------------------------------------------------
+9. WHAT IS STILL TO DO
+--------------------------------------------------------------------------------
+BACKEND
+  [ ] Apply schema.sql + school_schema.sql to a real Supabase project
+  [ ] Seed curriculum_topics from the NERDC 2025 schemes of work, with
+      the CORRECTED subject codes (MTH, CHS, DGT, CHM, FMT, PED, HED, FNT,
+      TDR, NHS, ISS, NLG, ARB, VAR, HMG, CTC, and the six TRD- trades)
+  [ ] Write the AI service endpoints (ingest, generate, grade, assist)
+  [ ] Payment webhooks for Paystack/Flutterwave, mentor splits, refunds
+  [ ] Storage bucket + signed URLs for material photos and exercise pages
+  [ ] WhatsApp Business API notifications for teachers
+  [ ] Per-school term calendar, exam board and CA weight settings
+  [ ] Grade band and credits-at-C6 table driving the provisional grade
+
+APP
+  [ ] Real camera capture for "Mark work" (camera + image_picker), with
+      an on-device legibility gate that refuses a bad photo before upload
+  [ ] Transcription first: photo -> transcript with per-line confidence,
+      shown next to the photo. Nothing is marked yet.
+  [ ] The CA sheet and the Logbook entry, filled from the transcript.
+      THIS IS THE WHOLE WIN, and it does not need the AI to be right.
+  [ ] The AI-drafted mark, opt-in, behind a rubric with anchor exemplars
+  [ ] Real file upload for mentor material
+  [ ] TTS wiring for the "listen" affordance in Tutor
+  [ ] Supabase auth + RLS-backed repositories replacing the seed data
+  [ ] Nigerian Language (NLG) translation layer
+  [ ] Incident reporting screen for teachers
+  [ ] School roll-call / class roster management
+  [ ] Offline cache: download a club's material, work offline, sync later
+  [ ] On-device model tier for chat and OCR
+  [ ] Push notifications for the escalation alerts
+
+RESEARCH — ALL NINE FILES LANDED
+  [x] 01-competitors.md                92 KB
+  [x] 02-user-pain-points.md          106 KB
+  [x] 03-nigeria-market.md             47 KB
+  [x] 05-school-ai-adoption.md        115 KB
+  [x] 06-teacher-workflow-marking.md   97 KB
+  [x] 07-learning-not-cheating.md      74 KB
+  [x] 08-model-costs.md                87 KB
+  [x] 09-nigeria-curriculum-schools.md 95 KB
+  (04 is the numbering gap; see 01-03, 05-09 for the full set)
+
+PRIORITY ORDER
+  1. Transcription + CA sheet + Logbook, end to end. This is the school
+     adoption hook and it does not depend on the AI being right.
+  2. The legal gate: NDPC registration, the NDPA s.31(4) opinion, the
+     paid-tier-only rule for anything touching a child's handwriting, and
+     the 200-page OCR benchmark.
+  3. One real school pilot with one class, measured against the learning
+     evaluation plan in research/07.
+  4. Then breadth: more subjects, more languages, more clubs.
+
+--------------------------------------------------------------------------------
+9. THE ONE-PAGE SUMMARY
+--------------------------------------------------------------------------------
+Clubes is not a course app. It is a mentor with a very good AI assistant.
+
+A teacher drops in their material. In about two minutes they have a Tutor
+script, an Imagine simulation and an Assess question bank, which they review
+and publish to the club. Students work through it in a group chat that feels
+like the WhatsApp group they already use. Finished work lands in a Logbook
+the school can show a parent. The teacher photographs the exercise book at
+the end of the week and gets the marks drafted for them, confirmed by them
+and nothing else. The head teacher opens a dashboard and sees coverage
+against the NERDC scheme of work.
+
+The AI guides rather than answers, by default, and the student can still ask
+for the answer — but that is recorded, and the teacher can see it. That is
+the product's whole bet: that the school gets cheaper marking and better
+coverage, and the student gets a tutor who teaches instead of one who
+resolves.
+
+At ₦150 per student per term, less than one textbook, with teacher phones
+free, this is a price a Nigerian secondary school can approve without a
+board meeting — provided the AI cost stays under a few kobo per student per
+term, which is why model routing is a first-class part of the design rather
+than an afterthought.
+
+================================================================================
+END OF DOCUMENT
+================================================================================
+
+================================================================================
+ROUND 2 UPDATE — 23 OCTOBER 2026
+================================================================================
+The full research synthesis is in CLUBES_RESEARCH_ROUND2.txt (86 KB, 15 parts,
+12 detailed files in research/r2-01..r2-12). This section overrides earlier
+text where they disagree.
+
+WHAT IS BUILT AND VERIFIED
+- flutter analyze: No issues found.
+- flutter test: 54 tests passing (curriculum, guardrails, mastery, models,
+  design system).
+- flutter build web --release: succeeds.
+- Onboarding is wired into main.dart: role door, age gate, interests, goal,
+  experience, a 60-second interactive win, recommendation, guardian step.
+  Answers and theme persist through SharedPreferences.
+- A pure-Dart mastery engine: BKT-lite, difficulty ladder, FSRS review, four
+  age bands, 16 tests.
+- TTS service and speaker buttons on Tutor sections and Assess questions.
+- Guardian gate in the club chat: read-only until a parent approves.
+- Recommendation card on Explore with the "why this club" reason.
+- Density tokens (56/48/44 dp) used in lesson actions.
+- PerformanceProfile reads the real view; low-end is a 720p-class panel or
+  <=3 GB RAM; image cache capped at 48/64 MiB.
+
+DECISIONS THAT OVERRIDE EARLIER TEXT
+1. Dark is the default theme; light is a first-class equal.
+2. Every user under 18 needs verifiable guardian consent (NDPA age is 18).
+   The child can explore and learn while consent is pending; chat is read-only.
+3. No student DMs, ever. Group chat only, mentor admin.
+4. Price per class per year, never per student per term. Starter
+   NGN 25,000/class/year; School NGN 60,000; Network NGN 45,000.
+5. The AI teaches, not answers. A direct-answer request works but is logged
+   and visible to the mentor.
+6. Only the teacher's mark is the mark of record; the AI mark is a draft.
+7. NERDC 2025 codes: MTH, CHS, DGT, CHM, FMT, PED, HED, FNT, TDR, NHS, ISS,
+   NLG, ARB, VAR, HMG, CTC; six TRD-* trades, no generic TRD.
+8. The term calendar and CA weight are per school; WAEC 30/70, NECO null.
+9. AI cost target NGN 10.65/student/term (balanced ceiling NGN 44.68); the
+   default Gemini + Haiku stack at NGN 278.81 does not fit.
+10. No BackdropFilter, no InkSparkle, no spinners; 40 MB lesson budget.
+
+NEXT SLICES, IN ORDER
+A. First win + guardian gate polish; parent branch (5 screens).
+B. TTS highlight/stop, interactive Imagine, wire mastery to Assess.
+C. Mentor file ingest, draft marking, stuck list.
+D. Chat reverse list, 30-message pagination, local outbox, four-state strip.
+E. School coverage, term report, invoice.
+F. One-school pilot: 30 students, 2 classes, 6 weeks, QWK >= 0.70.
+
+ACCEPTANCE
+- A 13-year-old can finish onboarding, save a win to the Logbook, join a free
+  club, and cannot post until a guardian approves.
+- A mentor can turn one PDF into a published lesson in under five minutes and
+  mark one exercise book without typing a mark.
+- Airplane mode: three messages send once, in order, after reconnect.
+- Redmi 13C: cold start p90 < 2 s, chat p90 build < 8 ms, 250 messages.
+- flutter analyze clean; flutter test all passing; arm64 APK <= 20 MB.
+
+================================================================================
+END OF ROUND 2 UPDATE
+================================================================================
+
+================================================================================
+ROUND 3 - BUILD VERIFICATION (23 OCT 2026)
+================================================================================
+
+VERIFIED
+- flutter analyze: "No issues found!".
+- flutter test: 62/62 passed.
+- flutter build web --release: succeeds. The only output is the Wasm dry-run
+  incompatibility warning from flutter_secure_storage_web and flutter_tts;
+  the JavaScript build is unaffected.
+- Android release APK (arm64-v8a only):
+  build/app/outputs/flutter-apk/app-release.apk
+  (copied to dist/clubes-1.0.0-arm64-release.apk)
+  18.2 MB, minSdk 24, targetSdk 36, package app.clubes.clubes.
+  Contains lib/arm64-v8a/libapp.so (5.63 MB) and libflutter.so (11.2 MB).
+  aapt dump badging now reports native-code: 'arm64-v8a' only.
+- The APK is debug-signed. It sideloads, but android/app/build.gradle.kts
+  still has the TODO to replace signingConfig with a real upload key.
+
+BUILD-MACHINE WORKAROUND
+A plain `flutter build apk` on this 8 GB Windows 10 machine crashed three
+times, in three different places: the Kotlin compiler JIT under Temurin 21,
+a G1 GC thread under Temurin 17, and gen_snapshot with
+STATUS_HEAP_CORRUPTION. The common factor is memory pressure while Gradle,
+the Dart front-end and gen_snapshot are all resident.
+
+What changed:
+- Flutter is configured to use Temurin 17 (flutter config --jdk-dir=...).
+- android/gradle.properties: -Xmx2G, MaxMetaspaceSize 768m, SerialGC,
+  ActiveProcessorCount=2, parallel=false, workers.max=2, caching=false,
+  configuration-cache=false.
+- tool/build_apk_arm64.ps1 builds the AOT bundle with `flutter assemble`
+  first, then runs Gradle with `-x compileFlutterBuildRelease`. gen_snapshot
+  therefore runs alone, and Gradle only packages the result.
+  Usage: powershell -File tool/build_apk_arm64.ps1
+  Optional: -DartDefines "API_BASE_URL=https://...","AI_BASE_URL=https://..."
+
+STILL OPEN
+- No Android device was attached during this build, so the APK has not been
+  installed on the Redmi 13C. The next gate is a real-device run covering
+  cold start, chat scrolling, TTS, the offline outbox and the mentor mark
+  flow.
+- A real release keystore is still required before distribution.
+- The offline outbox has no UI trigger yet: ConnectivityService.update is
+  not wired to an offline toggle, so the queued-send path is implemented but
+  has not been exercised end-to-end.
+
+================================================================================
+END OF ROUND 3 UPDATE
+================================================================================

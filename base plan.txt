@@ -1,0 +1,1036 @@
+================================================================================
+CLUBES — BASE RESTRUCTURING & PRODUCTION READINESS PLAN
+================================================================================
+Document:      base plan.txt
+Date:          24 November 2026
+Project Root:  c:\Users\HomePC\Documents\flashp\clubes
+Audit Basis:   Full multi-agent audit of all 74 Dart files (30 screens,
+               22 services, 4 models, 4 data files, 2 state files), 3 SQL
+               schemas, 9 test files, Android build config, and 12 Round 2
+               research reports (research/r2-01..r2-12).
+
+================================================================================
+PART 1 — EXECUTIVE DIAGNOSIS & TRUE INTENTION OF CLUBES
+================================================================================
+
+1.1 WHAT CLUBES ACTUALLY IS (THE CORE INTENTION)
+--------------------------------------------------------------------------------
+Clubes is NOT a bloated Netflix-style course catalog and NOT an unguarded AI
+homework-cheating chatbot.
+
+Clubes is a SCHOOL-FIRST, MENTOR-LED AI LEARNING CLUB built for Nigeria:
+  1. A teacher/mentor drops in material they already have (notes, PDF, slides,
+     voice note). The AI drafts a grounded Tutor path, an Imagine interactive
+     simulation, and an Assess adaptive quiz. The teacher reviews & publishes.
+  2. Students (and younger kids in Kids Mode) join their club and learn inside
+     a clean, gamified, WhatsApp-familiar club workspace where the AI teaches
+     instead of handing out answers — and every completed artifact lands in a
+     mentor-verified Logbook.
+  3. The teacher photographs student exercise books; the AI transcribes first
+     and drafts a rubric mark; the teacher ALWAYS confirms the mark of record.
+  4. Parents hold consent and visibility for under-18 learners, see verified
+     progress ("[Child's Name]'s work"), and handle payments.
+  5. Older learners (16+) can turn verified club Logbooks and PDF work outlines
+     into real career/internship readiness through Company-sponsored tracks.
+
+1.2 WHY THE CURRENT APP FEELS BROKEN, CLUTTERED, AND CONFUSED
+--------------------------------------------------------------------------------
+Previous build waves layered a "Netflix discovery" overhaul (`NetflixHomeScreen`),
+a `KidsPortalScreen`, a `CompaniesPortalScreen`, and `ClubWorkspaceScreen` on
+top of the original school-first app WITHOUT cleaning up old screens, WITHOUT
+fixing global state, WITHOUT updating light/dark theme tokens, and WITHOUT
+wiring the backend or AI guardrails.
+
+The result today:
+  * 30 screen files exist — 4 are completely ORPHANED/unreachable, 2 are
+    duplicate legacy screens, and 6+ pushed screens have NO back button or
+    trapped back buttons.
+  * GUARANTEED CRASHES: Opening "My Report" (`LearningReportScreen`) crashes
+    100% of the time with seed data due to an unbounded Row stretch bug.
+    Opening Mentor Queue on wide screens (`RequestsScreen`) also crashes.
+  * BROKEN CORE FLOWS: Paid clubs can NEVER be joined (`PaywallScreen` calls
+    `joinClub` which rejects `club.isPaid == true`). Switching to Mentor traps
+    you forever in `TeacherHomeScreen` with no way back to Profile.
+  * GLOBAL UNSCOPED DATA: Every single club (Aerospace, Biomedical, Writing,
+    Chess, etc.) displays the exact same Robotics slides, chat, and milestones
+    because `AppState.messages`, `materials`, `milestones`, and `activeMaterial`
+    ignore `clubId`.
+  * SYSTEMIC LIGHT/DARK CONTRAST BUGS: `game_ui.dart` hardcodes `Colors.white`
+    for icons, section titles, level rings, and progress pips — making them
+    literally INVISIBLE in light mode! Meanwhile `LearningReportScreen`,
+    `SearchScreen`, `ChatScreen`, and `PaywallScreen` hardcode dark `C.ink` on
+    dark backgrounds.
+  * 0% BACKEND & UNWIRED AI: `supabase_flutter` is not installed;
+    `BackendGateway.bootstrap()` is a no-op; `AiService`, `GuardrailStack`,
+    and `ModelRouter` are dead code in the UI; a live free-tier Gemini API key
+    is hardcoded in `lib/core/config/app_config.dart:43`; and client-side
+    `CoverArtService` tries to generate images per phone (blowing the NGN 3-18
+    cost budget and caching 24 base64 PNGs in `SharedPreferences`).
+  * SQL & RLS SECURITY HOLES: Both `school_schema.sql` and `portal_schema.sql`
+    have SQL compilation errors, and `is_school_staff()` forgets to exclude
+    `role = 'student'` — allowing students to grade themselves and read/edit
+    all school records and incidents!
+
+1.3 TARGET AUDIENCE & HARD CONSTRAINTS (NON-NEGOTIABLE)
+--------------------------------------------------------------------------------
+Audience Reality (from research/r2-03..r2-12):
+  * Primary Learners: Nigerian JSS/SS secondary students (ages 10-18) + younger
+    Kids segment (ages 6-12) enrolled through schools or parents.
+  * Devices: Transsion (Tecno/Infinix/itel = 42.2%) & budget Android — target
+    benchmark is Redmi 13C (Helio G85, Mali-G52/Mali-4xx, 4 GB RAM, 720x1600).
+  * Network & Power: 36% 2G / 55% 4G, metered expensive data (<100 MB/term
+    target, <=40 MB/lesson), 6.6 hrs/day average power -> offline-first +
+    crash-safe resume is mandatory.
+  * Curriculum: NERDC 2025 verbatim codes (`MTH`, `CHS`, `DGT`, `CHM`, `FMT`,
+    `PED`, `HED`, `FNT`, `TDR`, `NHS`, `ISS`, `NLG`, `ARB`, `VAR`, `HMG`, `CTC`,
+    6 `TRD-*` trades — no generic `TRD`). Per-school `TermCalendar` & CA weight
+    (WAEC 30/70, NECO null). English instruction (no Pidgin tutor mode).
+  * Legal (NDPA 2023): Age of digital consent in Nigeria is 18. Verifiable
+    guardian consent required for chat/posting. Group spaces only — ZERO
+    student-to-student DMs. Paid-tier zero-training AI APIs ONLY for any child
+    data/handwriting.
+  * Economics: Priced PER CLASS PER YEAR (Starter NGN 25,000 / School NGN 60,000
+    / Network NGN 45,000), never per-student fee-bill levy. AI cost MUST stay
+    under ~NGN 3-18/student/term (balanced ceiling NGN 44.68).
+  * Flutter Perf Rules: NO `BackdropFilter`, NO `InkSparkle` (`InkRipple` only),
+    NO spinners (`CircularProgressIndicator` — use skeletons & real animation),
+    `cacheWidth` on every decoded image, bundled offline fonts (Bricolage
+    Grotesque + Figtree), arm64 APK <= 20 MB (currently bloated to 22.2 MB!).
+
+================================================================================
+PART 2 — COMPLETE AUDIT OF ALL 30 SCREENS (MAP, BUGS & REMOVAL VERDICTS)
+================================================================================
+
+Legend:
+  [KEEP+REFACTOR] = Core screen; redesign UI/hierarchy & fix all bugs
+  [FIX+REWIRE]    = Valuable screen; currently broken/orphaned, wire properly
+  [MERGE]         = Fold functionality into a cleaner primary destination
+  [REMOVE]        = Unnecessary, duplicated, or out-of-place — delete
+
+--------------------------------------------------------------------------------
+2.1 COMPLETE 30-SCREEN INVENTORY
+--------------------------------------------------------------------------------
+
+ # | File (lib/screens/)            | Reachable Today? | Status & Exact Bugs Found                                   | Verdict
+---+--------------------------------+------------------+-------------------------------------------------------------+----------------
+ 1 | splash_screen.dart             | Root (main.dart) | BUG(:90): ExcludeSemantics never turns off -> kills a11y!   | KEEP+REFACTOR
+ 2 | onboarding_screen.dart         | ORPHAN (0 refs)  | 1,504 lines, completely bypassed by main.dart:209!          | FIX+REWIRE
+ 3 | home_shell.dart                | Root shell       | Wrong tabs (Home/YourClubs/Kids/Companies); no SafeArea;    | KEEP+REFACTOR
+   |                                |                  | floating pill bar covers bottom content & offline banner;   |
+   |                                |                  | Mentor role traps user with no escape.                      |
+ 4 | netflix_home_screen.dart       | Tab 0 (Home)     | Extreme clutter (hero + 8 rails + grids); no top SafeArea;  | REMOVE/REPLACE
+   |                                |                  | 700ms fake load; invisible white UI in light mode; stub     | (Build clean
+   |                                |                  | Downloads snackbar; Request chips don't pre-filter.         | HomeScreen)
+ 5 | explore_screen.dart            | ORPHAN (0 refs)  | Old pre-Netflix discovery screen; only caller of            | REMOVE
+   |                                |                  | SchoolPricingScreen & student entry to StudentAskScreen.    |
+ 6 | my_clubs_screen.dart           | Tab 1            | Clean core, but bottom obscured by pill bar; dead Mentor    | KEEP+REFACTOR
+   |                                |                  | alert code (:42-61) never mounts for mentors.               |
+ 7 | kids_portal_screen.dart        | Tab 2 (WRONG!)   | Dead back button (:56); hardcodes Seed.childName (:292);    | MERGE INTO
+   |                                |                  | static non-tappable pills. Kids should be age-routed UX,    | KIDS MODE
+   |                                |                  | not a tab sitting on a 16-year-old's bottom bar.            | SHELL
+ 8 | companies_portal_screen.dart   | Tab 3 (WRONG!)   | Dead back button (:84); fake Sponsor form; candidate PDF    | KEEP+RELOCATE
+   |                                |                  | exports signed-in student's work under fake name (:346)!    | (16+ Career Hub
+   |                                |                  | Should NOT be a primary tab for 10-year-old kids.           | off Home/Clubs)
+ 9 | club_detail_screen.dart        | Pushed           | Shows global Robotics milestones for all clubs (:150);      | KEEP+REFACTOR
+   |                                |                  | _MentorCard non-tappable (orphans MentorProfileScreen);     | (Full cover
+   |                                |                  | _JoinBar scrolls away instead of sticky bottom bar.         | fade hero!)
+10 | club_workspace_screen.dart     | Pushed           | Flat background (needs club cover fade!); ignores clubId    | KEEP+REFACTOR
+   |                                |                  | via activeMaterial (:524); Tutor modules non-interactive;   | (The unified
+   |                                |                  | circular push loop with ChatScreen (:229); /4 hardcoded.    | Club Hub!)
+11 | chat_screen.dart               | Pushed           | Hardcoded Robotics fake replies (_composeReply); global     | KEEP+REFACTOR
+   |                                |                  | shared message list; fake upload stuck at 8%; dark-mode     | (Wire live AI
+   |                                |                  | unreadable C.ink text (:889,:975,:1306); child self-approve.| + Guardrails!)
+12 | lesson_screen.dart             | From Chat bubble | DUPLICATE legacy Tutor/Imagine/Assess screen; hardcoded     | REMOVE
+   |                                |                  | robotics steps/MCQs; stub "another way" & "stuck" snackbars.| (Replace w/
+   |                                |                  |                                                             | TutorPlayer)
+13 | imagine_screen.dart            | From Workspace   | 7 real Canvas sims (great!), BUT no Hub back button (:103), | KEEP+REFACTOR
+   |                                |                  | impossible Geometry challenge (:1354), hardcoded Level 2    | (Lives inside
+   |                                |                  | (:105), invisible white UI in light mode, 7 infinite 60fps  | Club Hub!)
+   |                                |                  | loops draining Redmi 13C GPU, drops clubId on Assess tap.   |
+14 | assess_screen.dart             | From Workspace   | Good hybrid Gemini+offline engine, BUT trapped back button  | KEEP+REFACTOR
+   |                                |                  | (:257 never pops!), broken AccuracyRing painter (:1149),    | (Lives inside
+   |                                |                  | light-mode invisible icons, div-by-zero risk (:1064).       | Club Hub!)
+15 | student_ask_screen.dart        | MISWIRED (Mentor | Unreachable by students! Mounted on TeacherHome "Answer"    | MERGE INTO
+   |                                | Home only!)      | button by mistake! 100% hardcoded Physics reply; never logs | CLUB CHAT
+   |                                |                  | AssistLevel.answer to state/DB.                             | (AssistMode)
+16 | profile_screen.dart            | Pushed (no back) | NO back button when pushed! Overloaded (mixes Profile +     | SPLIT INTO
+   |                                |                  | 10 Settings rows + Legal + Role Switcher); Verified count   | `Me` TAB +
+   |                                |                  | mismatch (4 vs 5); Payments sheet contradicts paid clubs.   | `Settings` TAB
+17 | learning_report_screen.dart    | From Profile/Ass | GUARANTEED RUNTIME CRASH (:988 Row stretch in scrollview)!  | FIX+KEEP
+   |                                |                  | Dark-mode invisible C.ink titles (:438,:835); broken 2x2    | (Inside `Me`)
+   |                                |                  | KPI grid math (:562); 450ms fake load delay.                |
+18 | logbook_screen.dart            | Pushed (no back) | NO AppBar / NO back button! Light-mode yellow text (:258);  | KEEP+REFACTOR
+   |                                |                  | dark-mode dark icon on blue circle (:280).                  | (Inside `Me` &
+   |                                |                  |                                                             | Parent View)
+19 | requests_screen.dart           | From Home/Bell   | RUNTIME CRASH (:874) in wide Mentor queue; light-mode       | KEEP+REFACTOR
+   |                                |                  | invisible buttons/titles; Mentor Create Club doesn't add    | (Prominent CTA
+   |                                |                  | club to AppState; undisposed controller; white-on-white     | from Home!)
+   |                                |                  | SnackBar in dark mode (:345); 500ms fake load.              |
+20 | search_screen.dart             | Pushed (no back) | NO AppBar / NO back button! Dark-mode unreadable chips      | KEEP+REFACTOR
+   |                                |                  | (:273); clipped 34px chip row (:100); missing 4 flagship    | (From Home
+   |                                |                  | engineering categories in _categories (:28).                | search bar)
+21 | legal_screen.dart              | From Profile/etc | Clean & working (Terms, Privacy, Child Data, Recruitment).  | KEEP+RELOCATE
+   |                                |                  |                                                             | (Settings tab!)
+22 | paywall_screen.dart            | From ClubDetail  | BROKEN PAID JOIN (:71 calls joinClub -> returns false!);    | KEEP+REFACTOR
+   |                                |                  | dead Request Invoice (:607) & copy icons (:656); fake 1.4s  | (Real Paystack
+   |                                |                  | sleep; skips Workspace; dark-mode contrast bugs (:421,:678).| + Parent Link)
+23 | parent_home_screen.dart        | Role: Parent     | Hardcodes Seed.childName; "Manage chat & consent" sheet has | KEEP+REFACTOR
+   |                                |                  | NO toggle controls (:603); club tap opens student chat;     | (Real Consent
+   |                                |                  | shows clubTitle instead of mentor name (:587).              | + Child Logbook)
+24 | teacher_home_screen.dart       | Role: Mentor     | TRAPS USER IN MENTOR ROLE (no Profile/Settings/exit!);      | KEEP+REFACTOR
+   |                                |                  | "Answer" opens wrong StudentAskScreen; dead voice tip (:230)| (Teacher 4-tab
+   |                                |                  | fake stats & identical progress across classes.             | Shell!)
+25 | teacher_dashboard_screen.dart  | From TeacherHome | CRASHES if myClubs empty (:167); ALL 6 buttons/taps are     | KEEP+REFACTOR
+   |                                |                  | dead no-ops () {}; 100% hardcoded, ignores curriculum.dart! | (Wire NERDC!)
+26 | mark_work_screen.dart          | From TeacherHome | Ignores WorkCaptureService (fake 1.6s timer); non-tappable  | KEEP+REFACTOR
+   |                                |                  | student/assignment pickers; dead "Fix what it read" (:419); | (Teacher-only
+   |                                |                  | hardcoded Physics OCR. Confirm/save logic works!            | tab, real OCR!)
+27 | mentor_ingest_screen.dart      | From TeacherHome | No file upload UI; dead Edit buttons (:176); hardcoded      | KEEP+REFACTOR
+   |                                |                  | robotics drafts; SnackBar leaks raw clubId (:257).          | (Real FilePick
+   |                                |                  |                                                             | + AI Ingest!)
+28 | mentor_profile_screen.dart     | ORPHAN (0 refs)  | Well-built screen (mentor bio, stats, reviews, clubs) —     | FIX+REWIRE
+   |                                |                  | simply never wired to ClubDetailScreen._MentorCard!         | (From Club!)
+29 | school_pricing_screen.dart     | ORPHAN (trans.)  | Unreachable; stale docstring & ₦150 comparison string (:443)| FIX+REWIRE
+   |                                |                  | contradicts ₦25,000/class/year calculator.                  | (In Settings &
+   |                                |                  |                                                             | Teacher Shell)
+30 | club_card.dart                 | Reusable widget  | Needs layout refresh to show club poster BESIDE description | KEEP+REFACTOR
+   |                                | (not a route)    | with cleaner text density and zero filler lines.            | (Move to
+   |                                |                  |                                                             | lib/widgets/)
+
+--------------------------------------------------------------------------------
+2.2 TOP 10 CRITICAL BUGS TO FIX IMMEDIATELY (BLOCKING QUALITY)
+--------------------------------------------------------------------------------
+1. `learning_report_screen.dart:988-1003` — Guaranteed layout crash on open
+   (`Row(crossAxisAlignment: CrossAxisAlignment.stretch)` in `SingleChildScrollView`).
+2. `requests_screen.dart:874-888` — Unbounded width crash in wide Mentor queue.
+3. `paywall_screen.dart:71` + `app_state.dart:334` — Paid clubs can NEVER be
+   joined (`joinClub` unconditionally rejects `club.isPaid == true`).
+4. `teacher_home_screen.dart` — Permanent role trap when switching to Mentor.
+5. `app_state.dart:66-68, 524` — Global unscoped `messages`/`materials`/`milestones`
+   cause every club to show Robotics content.
+6. `splash_screen.dart:90` — `ExcludeSemantics` permanently disables TalkBack
+   accessibility for the entire app.
+7. `game_ui.dart:143,151,292,307,330,333,402,413` — Hardcoded `Colors.white`
+   makes icons, headings, rings, and pips INVISIBLE in Light Mode.
+8. Missing/trapped back navigation on `AssessScreen:257`, `ImagineScreen:103`,
+   `ProfileScreen`, `LogbookScreen`, and `SearchScreen`.
+9. `app_config.dart:43` — Hardcoded live free-tier Gemini API key shipped in
+   client binary (security leak + NDPA violation + 429 rate-limit failures).
+10. `supabase/school_schema.sql:203-214, 267, 445` & `portal_schema.sql:93-108`
+    — SQL compile errors + student privilege escalation (`is_school_staff`
+    includes `role = 'student'`) + mentor able to read reports filed against them.
+
+================================================================================
+PART 3 — RECONCILING YOUR PRODUCT DECISIONS & OPEN QUESTIONS
+================================================================================
+
+Before writing implementation code, 5 design tensions must be explicitly aligned:
+
+1. NAVIGATION BAR: 4 TABS vs 5 TABS (CRITICAL DECISION)
+   In your prompt, two navigation structures appeared:
+   * First sentence: 5 tabs -> `Home · Clubs · Imagine · Assess · Me`
+   * Structured spec (Items 1, 2, 3): 4 tabs -> `Home · My Clubs · Me (Profile) · Settings`
+     with Imagine & Assess living EXCLUSIVELY inside individual clubs, and Legal
+     living inside Settings.
+
+   OUR ARCHITECTURAL RECOMMENDATION -> OPTION A (4 TABS: Home · Clubs · Me · Settings):
+   Why Option A wins for Nigerian students & kids:
+   - Grounding constraint: Imagine & Assess MUST be grounded in a specific club's
+     mentor material & NERDC topic — putting them inside each Club workspace
+     eliminates ungrounded generic quizzes and prevents confusion for children.
+   - Cleaner visual hierarchy: 4 bottom tabs fit comfortably on 360dp Redmi 13C
+     screens with large 56dp kid-friendly touch targets and zero text truncation.
+   - Clean separation of "About Me" (`Me` tab: stats, Logbook, Report, PDF export,
+     quests, saved clubs) vs "App Controls" (`Settings` tab: theme, low-data,
+     offline downloads, guardian/account, school billing, dedicated Legal).
+   - Zero `Games` tab, zero `Mark Work` tab on the student bar (Mark Work lives
+     exclusively inside the Teacher Shell!).
+
+   OPTION B (IF YOU STRICTLY WANT 5 TABS: Home · Clubs · Imagine · Assess · Me):
+   - Settings moves to a prominent gear icon in the top-right of `Me`.
+   - The `Imagine` and `Assess` tabs display a sticky "Active Club Selector Pill"
+     at the top so they ALWAYS stay grounded to a specific joined club's material
+     (never generic), while still remaining accessible inside each Club too.
+   * ACTION NEEDED: Confirm Option A (4 tabs, recommended) or Option B (5 tabs).
+
+2. "WHITE FONT IN LIGHT MODE" (ACCESSIBILITY & BUG FIX)
+   Pure white text (`#FFFFFF`) on Clubes light paper (`#F4F5FC`) gives a 1.09:1
+   contrast ratio (WCAG AA requires >= 4.5:1) and is ALREADY causing invisible
+   buttons and headers right now in `game_ui.dart`!
+   SOLUTION IN THIS PLAN:
+   - Light Mode uses crisp high-contrast Deep Ink (`#15152E`) on Paper (`#F4F5FC`)
+     and pure white (`#FFFFFF`) ONLY on dark/saturated brand containers (e.g.,
+     over a dark gradient poster scrim or solid `#3B3BF5` brand primary button).
+   - Dark Mode (`#0E0F1F`, the brand default) uses crisp Near-White (`#EEF0FF`)
+     text everywhere, with zero `C.ink` dark-on-dark leaks.
+
+3. INCOMPLETE NOTE: "The 'best result' tab in the..."
+   Our codebase search confirmed "best result" does not exist in code yet.
+   Likely intended meanings:
+   (a) Best Score / Personal Best tab inside `Assess` results or `Me -> My Report`
+   (b) Top Talent / Best Results leaderboard inside `Companies`
+   (c) Best Verified Work showcase inside `Logbook`
+   * ACTION NEEDED: Clarify what you wanted for "best result" so we wire it in Phase 1.
+
+4. COMPANIES / INTERNSHIPS vs CHILD SAFETY
+   Putting a corporate recruitment tab next to a 10-year-old child hurts focus
+   and raises child-safeguarding concerns under NDPA.
+   SOLUTION IN THIS PLAN:
+   - Keep Companies & Virtual Internships as a first-class feature, **age-gated
+     to 16+ (SS2/SS3 & 19+)**, accessed cleanly from a "Careers & Internships"
+     card on `Home` and a "Sponsored Tracks" filter inside `Clubs` — never
+     shown to kids under 16 and never cluttering the main bottom bar!
+
+5. LEARNING TIME IN `Me` (KEEP COMPACT vs REMOVE)
+   RECOMMENDATION: Keep it as a clean, compact, single-row visual metric inside
+   `Me` (e.g., weekly bar strip inside the Weekly Streak card) rather than a
+   separate tab or separate settings row — zero clutter, high value for parents
+   and students.
+
+================================================================================
+PART 4 — RESTRUCTURED INFORMATION ARCHITECTURE & SCREEN BLUEPRINTS
+================================================================================
+
+4.1 ROLE- & AGE-BASED SHELL ROUTING (AUTOMATIC FROM ONBOARDING / PROFILE)
+--------------------------------------------------------------------------------
+Entry flow (`lib/main.dart`):
+  SplashScreen (fixed semantics!)
+    -> If not signed in / not onboarded -> OnboardingScreen (Age + Role + 60s Win)
+    -> Once onboarded, route automatically by (Role + AgeBand):
+       1. `UserRole.student` + Age 6-12  ==> **KIDS SHELL** (Duolingo-like child UI)
+       2. `UserRole.student` + Age 13+   ==> **STUDENT SHELL** (4 clean tabs)
+       3. `UserRole.parent`              ==> **PARENT SHELL** (3 clean tabs)
+       4. `UserRole.mentor`              ==> **TEACHER SHELL** (4 clean tabs, NO trap!)
+       5. `UserRole.schoolAdmin` (Phase 5)=> **SCHOOL ADMIN SHELL** (Head Teacher)
+
+--------------------------------------------------------------------------------
+4.2 STUDENT SHELL (PRIMARY: 4 CLEAN TABS — NO GAMES, NO MARK WORK)
+--------------------------------------------------------------------------------
+Bottom Navigation Bar (Floating Pill Bar, solid surface, zero BackdropFilter,
+proper SafeArea & bottom inset padding on EVERY tab so nothing is ever covered):
+
+  [1] HOME       — Clean discovery, Request a Topic priority, Your Clubs preview
+  [2] MY CLUBS   — Enrolled clubs, streak & daily quests, direct entry to work
+  [3] ME         — Everything about the person: identity, XP/levels, Logbook,
+                   My Report, PDF Export, Saved Clubs, Parent/Child view
+  [4] SETTINGS   — Theme, Low-Data, Low-End, Offline Library, Account/Role,
+                   Safety/Guardian, School Pricing/Billing, Dedicated LEGAL
+
+(Every pushed route gets a proper AppBar or SafeArea header with a working back
+button — ZERO trapped screens!)
+
+--------------------------------------------------------------------------------
+4.3 SCREEN-BY-SCREEN REDESIGN SPEC (CLEAN, VISUAL, LOW-TEXT, HIGH HIERARCHY)
+--------------------------------------------------------------------------------
+
+A. ONBOARDING & AUTH (`onboarding_screen.dart` — RE-WIRED & STREAMLINED)
+   * Reduce from 8 heavy screens to 4 crisp, illustrated, low-text steps:
+     1. Welcome & Role Door (Student / Parent / Teacher) with custom illustration
+        + Supabase Sign-In / Sign-Up (Phone/Email OTP or School Class Code).
+     2. Age Selector (visual age wheel/cards) -> AUTOMATICALLY activates Kids
+        Mode if age <= 12, and NDPA Guardian Consent banner if age < 18.
+     3. Pick 2-3 Interests (visual icon cards, zero prose) + optional School
+        Code (auto-enrolls child into their school's NERDC classes/kids tracks).
+     4. 60-Second First Win (1 interactive illustrated Tutor/Assess micro-card
+        with instant confetti + "+25 XP" + first Logbook entry) -> straight into
+        the appropriate Shell!
+
+B. TAB 1: HOME (`home_screen.dart` — REPLACES bloated `netflix_home_screen.dart`)
+   Design Goal: Cut scroll length by 65% and text density by 50%. Zero filler!
+   Remove ALL filler lines ("3 clubs, 1 concept mastered", etc.).
+   Remove ALL Assess & Imagine widgets from Home (they live inside Clubs).
+   Top-to-Bottom Visual Hierarchy:
+     1. Clean Compact Header (SafeArea!):
+        - Left: Clubes mark + greeting ("Hi, Amara" — 2 words max)
+        - Right: Search icon (opens fixed `SearchScreen`), Notification Bell
+          (real badge), Streak Flame pill (e.g., "4 wk"), XP pill.
+     2. Continue Learning Hero Card (ONLY 1 focused card):
+        - Active club cover illustration, club title, current lesson node
+          ("Next: Ohm's Law Lab"), single primary "Continue" pill button.
+     3. YOUR CLUBS Section (Renamed from "Your Spaces"):
+        - Horizontal or compact vertical cards where EVERY card displays:
+          [ Rounded Club Poster (left, 84x104) ] | [ Title + 2-line Club
+                                                     Description BESIDE poster
+                                                     + compact progress bar ]
+        - Tap -> opens Club Experience directly (with cover fade!).
+     4. REQUEST A TOPIC Priority Banner (High Visual Hierarchy!):
+        - Elevated branded accent card with friendly illustration:
+          "Want a club for a new topic?" + primary CTA "Request a Topic"
+          + 3 tappable trending topic chips that deep-link and pre-filter
+          `RequestsScreen`!
+     5. Discover Clubs (1-2 curated rows MAX, NOT 8 Netflix rails):
+        - Clean category filter pills (`All`, `Science`, `Tech`, `Arts`, `WAEC`,
+          `Trade Skills`) + horizontal poster cards with poster beside
+          short description.
+     6. Age-Gated Spotlight (16+ ONLY):
+        - Compact "Companies & Virtual Internships" card -> opens
+          `CompaniesPortalScreen` (completely hidden for users under 16).
+
+C. TAB 2: MY CLUBS (`my_clubs_screen.dart`)
+   Design Goal: Your active learning home base — Duolingo energy, zero clutter.
+     1. Weekly Momentum Card:
+        - 7-day dot strip + weekly goal progress bar + Streak Mercy Passes
+          indicator ("2 passes left this term") + 3 bite-sized Daily Quests
+          (tap any quest to jump straight into the matching Club activity!).
+     2. Your Active Clubs List:
+        - Large, clean poster-beside-description cards with:
+          * Club Cover Poster (left)
+          * Club Title, Mentor Name, Club-specific Level badge ("Lv 3"),
+            next milestone pill, and offline-downloaded checkmark (right).
+        - Tap -> opens the Club Experience (`ClubDetail` -> `ClubWorkspace` or
+          direct into `ClubWorkspace` for already-joined clubs!).
+     3. Clean Empty State (with custom illustration + "Browse Clubs" & "Request
+        a Topic" buttons if 0 clubs joined).
+
+D. THE CLUB EXPERIENCE (`club_detail_screen.dart` + `club_workspace_screen.dart`)
+   THIS IS THE HEART OF CLUBES.
+   Visual Design (User Requirement #3):
+     * When a user clicks ANY club, the screen opens with the **club's cover
+       poster as a full-bleed top backdrop that fades smoothly via a vertical
+       gradient scrim down into the page background** (in BOTH light and dark
+       modes, ensuring WCAG-legible text on top of the scrim!).
+     * Zero `BackdropFilter` — uses a lightweight GPU-friendly `LinearGradient`
+       fade (`poster -> surface.withValues(alpha: 0.7) -> surface`), smooth 60fps
+       on Redmi 13C!
+   Unjoined Club (`ClubDetailScreen`):
+     * Cover poster fade hero + Club title, description, tags (Level, Weeks,
+       NERDC code if school club), sticky bottom `Join Free` / `Enroll` bar.
+     * Tappable Mentor Card -> opens **re-wired `MentorProfileScreen`** (with
+       mentor bio, verified badge, star rating, student reviews, and Report
+       Mentor moderation trigger).
+     * Short "What you'll build" visual milestone preview (scoped to THAT club!).
+   Joined Club (`ClubWorkspaceScreen` — Unified 4-Mode Club Hub):
+     * Same smooth fading club cover header (collapsing SliverAppBar!) +
+       download-for-offline toggle + overflow menu (Club Info, Mentor Profile,
+       Rate/Report Mentor, Export Club PDF).
+     * 4 Club-Scoped Segmented Tabs (ALL strictly grounded to `clubId`!):
+       1. **PATH (Tutor)**: Duolingo-style winding visual learning path!
+          - Stepping-stone nodes generated from THIS club's mentor material
+            (Completed -> Active pulsing node -> Locked).
+          - Tapping a node opens the clean, step-by-step **Tutor Lesson Player**
+            (replaces broken legacy `LessonScreen`!), with short plain-English
+            cards, bundled/code illustrations, read-aloud `SpeakerButton`,
+            "Show me another way" (live AI!), and check-in questions.
+       2. **CHAT (Group + AI Tutor)**:
+          - WhatsApp-familiar club group chat scoped to `clubId`.
+          - Mentor material shelf at top (tappable to view extracted outline).
+          - Mode/Assist selector chip (`Guide` [default] · `Explain` · `Answer
+            [Teacher sees this]`) — folds `StudentAskScreen` right into Chat!
+          - Real AI streaming replies via Supabase Edge Function + 4-layer
+            `GuardrailStack` (never leaks answers in Guide/Assess!).
+          - Guardian read-only gate for unapproved under-18s (with real parent
+            OTP link, NOT child self-approve!).
+          - Persistent offline outbox (auto-retries on reconnect).
+          - Long-press any message -> Report message (moderation).
+       3. **IMAGINE (Exclusive to Club)**:
+          - Interactive 2D Canvas simulations & visual labs mapped to THIS
+            club's concepts (fixing the Geometry math bug, pausing idle 60fps
+            loops on Redmi 13C, and fixing all back buttons & light-mode icons!).
+          - Plus club-specific interactive "What-If" sandbox cards grounded in
+            the mentor's uploaded material.
+       4. **ASSESS (Exclusive to Club)**:
+          - Adaptive 3-level quiz (`Concept Check` -> `Change One Thing` ->
+            `Put It Together`) scoped strictly to THIS club's concepts.
+          - Powered by `AssessmentService` + `MasteryEngine` (BKT-lite + FSRS)
+            with clean visual diagrams, fixed AccuracyRing, working back button,
+            and automatic verified Logbook entry + XP on completion.
+
+E. TAB 3: ME (`me_screen.dart` — CLEAN REBUILD OF `profile_screen.dart`)
+   Design Goal: "Things about the person and experience live in Me."
+   NO clutter, NO settings rows, NO Legal wall, NO Partner option!
+     1. Identity Header:
+        - Clean Avatar (or chosen Kids mascot avatar), Display Name, School /
+          Class pill (if school-enrolled), Age Band badge, Edit Profile button.
+     2. Interactive Stat Cards (User Requirement #4 — EXACTLY as specified):
+        - **Verified Work**: Shows count (`e.g. 5 verified`) with a clean
+          tap button. List is **HIDDEN by default**; tapping expands/opens the
+          full verified Logbook list (fixing the 4 vs 5 count mismatch!).
+        - **Points Earned**: Shows total XP (`480 XP`). Tapping reveals a
+          **detailed club-by-club points breakdown** showing exact XP earned
+          from each club + quest breakdown.
+        - **Levels**: **Hides overall numerical level on the surface** (shows a
+          clean icon + "Club Levels" / "View mastery"). Tapping expands to show
+          **each individual club and its specific level & mastery progress bar**.
+     3. Learning Tools Row (Clean 2-card grid):
+        - **My Report** -> opens **FIXED, crash-free `LearningReportScreen`**
+          (visual mastery rings, strengths, areas to practice, mentor notes,
+          Markdown/HTML/PDF share).
+        - **Export Work PDF** -> generates and opens/shares a clean, formatted
+          A4 **PDF Work Outline** (`ClubPdfService` + `share_plus`) covering
+          all completed work per club (confirmed mentor marks only!).
+     4. Weekly Learning Time & Streak Strip (compact visual widget, zero extra
+        tab needed — or removable if preferred).
+     5. Full Logbook Link + Saved Clubs horizontal strip.
+     6. Parent Mode Context (when role == Parent):
+        - Clicking Logbook dynamically updates header & copy from `"Your work"`
+          to `"[Child's Name]'s work"` (using dynamic `state.childName`, never
+          hardcoded `Seed.childName`!).
+
+F. TAB 4: SETTINGS (`settings_screen.dart` — NEW DEDICATED TAB)
+   Design Goal: Clean, professional, grouped iOS/M3-style settings list.
+     1. Appearance & Display:
+        - Theme switcher (Dark [default] / Light / System)
+        - Reading Aid (Auto Read-Aloud TTS toggle; larger text option)
+     2. Data & Device (Nigerian Network & Redmi 13C Controls — WIRED FOR REAL):
+        - Low-Data Mode (pauses non-essential images/media, shows MB saved)
+        - Low-End Device Mode (caps decode resolution, lowers list cache,
+          reduces motion — actually wired to `PerformanceProfile`!)
+        - Offline Library Manager (shows downloaded clubs, MB used, delete/sync)
+     3. Account, Family & School:
+        - Account & Sign-Out (Supabase Auth)
+        - Role Switcher (cleanly gated for multi-role accounts / demo mode)
+        - Guardian Consent & Child Safety Controls (real OTP status & revoke)
+        - Payments, Receipts & School Pricing (`SchoolPricingScreen` re-wired!)
+     4. **DEDICATED LEGAL SECTION** (User Requirement #1):
+        - Direct expandable/navigable section hosting `LegalScreen` tabs:
+          * Terms of Service
+          * Privacy Policy (NDPA 2023 compliant)
+          * Child Data Protection & Safeguarding
+          * Recruitment & Assessment Disclaimers
+     5. Support & Diagnostics:
+        - Help & Safety Reporting
+        - Crash Logs Viewer (`CrashLog`) + App Version (`Clubes v2.0`).
+
+--------------------------------------------------------------------------------
+4.4 CUSTOM KIDS EXPERIENCE (AGES 6-12 — AUTOMATIC AGE-BASED ROUTING)
+--------------------------------------------------------------------------------
+When a user signs up with age 6-12 (or a parent creates a child profile):
+  * **Automatic Routing**: App boots into `KidsHomeShell` (3 ultra-simple tabs:
+    `Play & Learn` · `My Clubs` · `Me`), with Settings behind a **Parent Gate**
+    (simple multiplication/PIN lock so a 7-year-old cannot change settings or
+    bypass guardian controls!).
+  * **Visual & UX Adaptation (using `Density.kid` wired across the app!)**:
+    - 56dp minimum touch targets everywhere (big rounded pill buttons).
+    - +8% larger Bricolage/Figtree typography, CEFR A2 language (max 12 words
+      per sentence, 1 concept per card).
+    - **Read-Aloud TTS ON by default** on every Tutor card and Assess question
+      with a bright, prominent animated Speaker button.
+    - Bright illustrated **Duolingo-style adventure map** with friendly mascot
+      ("Lucy") cheering milestones, big visual star badges, and gentle feedback.
+    - **School / Institution Kids Courses**: Dedicated "My School Courses"
+      section pulling tailored kids clubs registered under their specific
+      school/institution (via School Class Code) alongside safe foundational
+      tracks (Little Builders, Body Explorers, Sky Starters, Robot Friends).
+    - **Zero Companies / Internships UI**, zero checkout UI (all paid clubs
+      route to "Ask Mom/Dad" parent link), and chat strictly read-only until
+      verifiable parent OTP approval.
+
+--------------------------------------------------------------------------------
+4.5 TEACHER / MENTOR SHELL (FIXED — NO ROLE TRAP!)
+--------------------------------------------------------------------------------
+4 clean tabs so teachers can work fast on a budget Android phone:
+  [1] TODAY      — 2 hero actions ("Mark Work" & "Student Questions" — wired to
+                   a REAL mentor escalation inbox, NOT StudentAskScreen!),
+                   "Needs You" stuck-student alerts, "Build a Lesson" ingest.
+  [2] MARK WORK  — Real camera capture (`WorkCaptureService` + legibility gate)
+                   -> OCR Transcription FIRST -> editable side-by-side Confirm
+                   Screen (AI draft visibly tagged DRAFT; teacher confirms mark
+                   of record) -> auto-writes CA Sheet + Student Logbook.
+  [3] CLASSES    — Re-wired `TeacherDashboardScreen` backed by real NERDC 2025
+                   `Curriculum` data (`lib/data/curriculum.dart`), per-school
+                   `TermCalendar`, working Export/Assign/Student Drilldown,
+                   and `MentorIngestScreen` with real `FilePicker` upload & edit.
+  [4] SETTINGS   — Profile, Mentor Reviews/Ratings summary, School Pricing,
+                   Legal, and Role Switcher (eliminating the role trap!).
+
+--------------------------------------------------------------------------------
+4.6 PARENT SHELL (CLEAN 3-TAB FAMILY DASHBOARD)
+--------------------------------------------------------------------------------
+  [1] CHILD HOME — Child summary card ("[Child's Name]'s Progress"), weekly
+                   minutes & streak, REAL interactive Guardian Consent toggle
+                   (approve/revoke chat access with audit log), recent confirmed
+                   teacher marks (never unconfirmed AI drafts!), pending
+                   "Ask a parent to pay" requests, and one-tap button to
+                   `LogbookScreen` dynamically titled `"[Child's Name]'s work"`.
+  [2] CLUBS      — Read-only overview of child's enrolled clubs & mentors (with
+                   option to Rate/Report mentor, without accidentally dropping
+                   parent into student chat as the child).
+  [3] SETTINGS   — Parent Profile, Payment Methods & Receipts, Legal, Role/Signout.
+
+================================================================================
+PART 5 — VISUAL HIERARCHY, TEXT REDUCTION & DUOLINGO GAMIFICATION
+================================================================================
+
+5.1 TEXT REDUCTION & CLEAN VISUAL HIERARCHY RULES
+--------------------------------------------------------------------------------
+Every screen in the restructured app MUST obey these quantitative design rules:
+  1. **50% Less Prose**: Never write paragraphs where an icon + 3-word label +
+     metric works. Example:
+     - BEFORE: "3 clubs joined · 1 concept mastered · 480 points earned this week"
+     - AFTER:  [Clean Flame 4w]  [Star 480 XP]  (visual pills only!)
+  2. **3-Level Visual Hierarchy Per Screen**:
+     - Level 1 (1 item): Primary action / Hero card (e.g., Continue Learning).
+     - Level 2 (2-3 items): Core cards with imagery beside concise text.
+     - Level 3: Secondary actions tucked cleanly into sheets or sub-tabs.
+  3. **Strict Semantic Typography (`context.text`)**:
+     - Ban hardcoded `C.ink` / `Colors.white` across all 30 screens!
+     - Every widget reads `Theme.of(context).colorScheme` and `context.text`
+       (`screenTitle`, `sectionTitle`, `cardTitle`, `bodyText`, `bodyMuted`,
+       `caption`, `eyebrow`) so BOTH Dark (default) and Light modes pass WCAG AA
+       (>= 4.5:1 contrast) automatically.
+  4. **Brand Consistency (`clubes_theme.dart`)**:
+     - Preserve the signature asymmetric leaf radius (`C.leaf`), the 4 brand
+       tones (`blue #3B3BF5`, `pink #FF6FA5`, `sun #FFCF33`, `mint #5FDDB0`),
+       `C.curve` (`cubic-bezier(.2,.8,.2,1)`), and bundled Bricolage Grotesque +
+       Figtree fonts.
+
+5.2 ETHICAL DUOLINGO-STYLE GAMIFICATION SYSTEM
+--------------------------------------------------------------------------------
+Designed specifically for Nigerian kids & teens (combining Duolingo's delight
+with `research/r2-06` & `r2-10` anti-burnout / pro-learning evidence):
+
+  Feature                 | How It Works in Clubes
+  ------------------------+-----------------------------------------------------
+  Winding Learning Path   | Inside each Club's Tutor tab: stepping-stone nodes
+                          | drawn with CustomPainter (Completed mint/gold star,
+                          | Active pulsing blue node, Locked soft stone, Boss
+                          | Checkpoint trophy for Assess mastery).
+  Friendly Mascot ("Lucy")| Expressive geometric companion (6 bundled vector
+                          | poses: Wave, Cheer, Think, Hint, Celebrate, Sleep)
+                          | guiding onboarding, empty states, and quiz wins.
+                          | Strictly instructional (never parasocial "AI friend").
+  Weekly Streak + Mercy   | Weekly active learning streak (not punishing daily
+                          | resets during NEPA/data blackouts!) with 2 automatic
+                          | Mercy Passes per term + revision repair.
+  Daily Bite-Sized Quests | 3 short daily goals (e.g. "Finish 1 Tutor node",
+                          | "Run 1 Imagine experiment", "Get 3/5 in Assess")
+                          | awarding bonus XP and animated chest celebration.
+  Club-Scoped Levels & XP | Each club has its own Level (Lv 1 -> Lv 10) driven
+                          | by real verified work & mastery — hidden on Profile
+                          | surface, expandable on tap to show every club!
+  BKT-Lite + FSRS Mastery | Wire existing `MasteryEngine` to every Assess & Tutor
+                          | step; show glowing skill rings & spaced-review nudges
+                          | capped to the school's term exam week.
+  Micro-Celebrations      | Existing `ConfettiBurst`, `HapticFeedback`, animated
+                          | XP pop-ups, and TTS cheer audio — zero spinners!
+
+  EXPLICITLY REFUSED (Anti-Patterns):
+  - NO hearts/energy paywalls blocking a child from practicing after mistakes.
+  - NO toxic global speed leaderboards (use "You vs Last Week" + club goals).
+  - NO paid streak freezes or child-facing upsells.
+  - NO AI-detector "cheating scores" (unfair to Nigerian non-native English).
+
+================================================================================
+PART 6 — USEFUL IMAGES, ILLUSTRATIONS & CODE-DRIVEN AI IMAGEN PIPELINE
+================================================================================
+
+6.1 WHY CURRENT IMAGE GENERATION IS BROKEN
+--------------------------------------------------------------------------------
+Today `CoverArtService` calls Gemini image generation directly from each
+student's phone using a hardcoded free-tier key and saves 24 base64 PNGs in
+`SharedPreferences`. That breaks 3 hard constraints at once:
+  1. Cost: NGN 26-53 per image per phone blows the NGN 3-18/student/term budget.
+  2. Memory/Data: Base64 in SharedPreferences bloats RAM on Redmi 13C and burns
+     student mobile data.
+  3. Security: Exposes API key and breaks NDPA paid-tier zero-training rules.
+
+6.2 THE 3-TIER HYBRID ILLUSTRATION & AI IMAGEN ARCHITECTURE
+--------------------------------------------------------------------------------
+
+TIER 1 — CODE-DRIVEN VECTOR & CANVAS ILLUSTRATIONS (NGN 0 COST, 100% OFFLINE)
+  * Package: Add `flutter_svg` (or `vector_graphics`) + enhanced `CustomPainter`.
+  * What is rendered purely via code:
+    1. **Duolingo Winding Club Path** (`ClubPathPainter`): smooth Bezier trail,
+       stepping-stone nodes, stars, progress arcs, active glow ring.
+    2. **Interactive Imagine Labs** (`imagine_screen.dart` + JSON-driven lab
+       schema): upgrade the 7 existing Canvas simulations (Projectile, Seesaw,
+       Waves, Circuit, Fractions, Geometry [fix roof formula!], Coding Loops)
+       AND add a **JSON-to-Canvas Diagram Renderer** so AI can generate new
+       interactive diagrams/visuals using structured code specs (e.g., force
+       arrows, bar models, wave plots, circuits, cell diagrams, timelines) for
+       less than NGN 0.05 per lesson!
+    3. **Assess Visual Diagrams**: fix `_AccuracyRing` and expand Canvas visual
+       question types (graphs, geometry shapes, number lines, circuits, tables).
+    4. **Procedural Fallback Covers** (`ProceduralCoverPainter`): instant 0-KB
+       cover art whenever offline or in Low-Data Mode.
+    5. **Mascot & Achievement Badges**: crisp compiled SVG vectors for "Lucy"
+       poses and mastery badges (<5 KB each).
+
+TIER 2 — BUILD-TIME AI IMAGEN PIPELINE (PRE-GENERATED BUNDLED WEBP ASSETS)
+  * Build a developer script `tool/generate_illustrations.py` calling Google
+    Imagen / Gemini Image API with a locked Clubes Art Direction Prompt:
+    - Style: Warm flat-editorial geometric illustration, clean shapes, Nigerian
+      classroom/STEM aesthetic, Clubes 4-tone palette (`#3B3BF5`, `#FF6FA5`,
+      `#FFCF33`, `#5FDDB0`), NO photorealistic children/faces (per `r2-08`).
+    - Output: Auto-resized to 600px wide, compressed to WebP (20-35 KB each!).
+  * Pre-generate & bundle (~20-25 compact WebP assets = ~600 KB total, keeping
+    APK well under the 20 MB limit!):
+    - 12 Club Cover Posters (replacing missing art for Robotics, Aero, Writing,
+      Debate, Film, Chess + optimizing existing 1.19 MB JPEGs down to ~300 KB WebP!)
+    - 4 Onboarding Story Illustrations (Welcome, Pick Interests, First Win,
+      Parent Approval)
+    - 4 Kids Mode Track Posters (Little Builders, Body Explorers, Sky Starters,
+      Robot Friends)
+    - 4 Empty-State & Hero Spotlights (Request a Topic, Empty Clubs, Offline
+      Library, Careers/Companies 16+)
+
+TIER 3 — RUNTIME SERVER-SIDE AI IMAGEN (`supabase/functions/ai-illustrate`)
+  * When a Mentor creates a NEW club or uploads NEW lesson material:
+    1. For **Club Covers**: Edge Function calls Imagen/Gemini Image **ONCE** per
+       club, converts to WebP (<40 KB), saves to Supabase Storage bucket
+       `club-art`, and stores `cover_url` on `public.clubs`. Amortized across
+       40 students = ~NGN 0.70/student (once per year!).
+    2. For **Lesson / Chat Diagrams**: Edge Function asks the fast LLM to emit
+       a **safe SVG or JSON Canvas Diagram Spec** (code-driven illustration!),
+       validates/sanitizes it server-side (strips `<script>`/event handlers),
+       and renders natively via `flutter_svg` or `CustomPainter`! Cost: ~NGN 0.05,
+       payload: ~2 KB (works even on 2G!).
+  * Client Caching: Replace `SharedPreferences` base64 with a real disk image
+    cache (`cached_network_image` or `path_provider` file cache), ALWAYS passing
+    `cacheWidth: profile.cardDecodeWidth` and `FilterQuality.low`.
+
+6.3 ILLUSTRATION PLACEMENT MAP ACROSS THE APP
+--------------------------------------------------------------------------------
+  Screen                  | Visual Asset Used
+  ------------------------+----------------------------------------------------
+  Onboarding (4 steps)    | Bundled WebP editorial scenes + Mascot SVG
+  Home                    | Club Cover Posters (beside description!) + Request
+                          | a Topic accent illustration + Continue Hero cover
+  My Clubs                | Club Cover Posters + Mascot Streak/Quest icon
+  Club Detail & Workspace | Full-bleed Club Cover Poster fading smoothly down
+                          | the page + Winding Path Canvas + Lesson Diagrams
+  Imagine                 | Interactive 2D CustomPaint Labs + JSON-Canvas sims
+  Assess                  | CustomPaint visual questions + Confetti + Mascot
+  Me (Profile)            | Custom Illustrated Avatar + Club Mastery Rings
+  Kids Mode               | Playful Track Posters + Big Mascot Companion + Stars
+  Companies (16+)         | Editorial Tech/Industry Banner + Track Emblems
+  Empty States / Offline  | Bundled WebP illustrations (never blank text!)
+
+================================================================================
+PART 7 — SUPABASE BACKEND READINESS & SECURITY REMEDIATION PLAN
+================================================================================
+
+7.1 IMMEDIATE SECURITY & SQL BUG FIX LIST (BEFORE ANY DEPLOYMENT)
+--------------------------------------------------------------------------------
+CRITICAL CLIENT SECRET FIX:
+  * DELETE hardcoded Gemini API key at `lib/core/config/app_config.dart:43`
+    immediately and rotate the exposed key in Google AI Studio. Zero AI API
+    keys may EVER ship in the Flutter APK or web bundle.
+
+SQL COMPILATION BUGS TO FIX:
+  1. `supabase/school_schema.sql:445-446` (`school_term_summary`):
+     Change `count(m.submission_id)` -> `count(m.id)` (PK on `submissions` is `id`).
+  2. `supabase/portal_schema.sql:93-108` (`talent_leaderboard`):
+     - Fix `le.learner_id` -> `le.student_id`
+     - Join `public.assignments a on a.id = s.assignment_id` to get `a.club_id`
+       (since `submissions` has no `club_id` column)
+     - Change `s.status = 'confirmed'` -> `s.status in ('marked','returned')
+       and s.teacher_score is not null`
+  3. `supabase/portal_schema.sql:117-138`:
+     Add `drop policy if exists ...` for idempotent migrations.
+
+CRITICAL RLS VULNERABILITIES TO PATCH:
+  1. `school_schema.sql:203-214` (`is_school_staff`):
+     MUST add `and role in ('head','admin','teacher','bursar')` so `role = 'student'`
+     can NEVER self-grade submissions, edit `scheme_of_work`, or read school incidents!
+  2. `school_schema.sql:267-279` (`school_staff_write`):
+     Replace self-referential query on `school_staff` with a `SECURITY DEFINER`
+     helper `is_school_admin(school_id)` to eliminate Postgres infinite recursion.
+  3. `schema.sql:299-300` (`profiles_update` + signup trigger):
+     - Add `handle_new_user()` trigger on `auth.users` so every signup creates a
+       `profiles` row safely.
+     - Restrict `profiles_update` via trigger/column check so a user CANNOT
+       self-modify `role`, `guardian_approved`, `mentor_verified`, or `age_band`.
+  4. Parent/Guardian RLS Policies (CURRENTLY MISSING!):
+     Grant `guardian_id = auth.uid()` SELECT access on their child's `profiles`,
+     `log_entries`, `mastery`, `submissions` (ONLY where `teacher_score is not null`!),
+     `memberships`, `club_level_progress`, and `ai_uses` summary.
+  5. `schema.sql:361-363` (`messages_insert` & `messages_select`):
+     - Require `sender_id = auth.uid()` AND `is_ai = false` on client inserts.
+     - Allow club mentors (`is_club_mentor(club_id)`) in `messages_select` &
+       `messages_insert` even if not in `memberships`.
+     - Enforce NDPA guardian gate in SQL: under-18 students can ONLY insert into
+       `messages` when `profiles.guardian_approved = true`.
+  6. `schema.sql:321,371,389,411` (Anti-Forgery):
+     - `memberships_insert`: force `role = 'student'`, free clubs only (paid
+       clubs provisioned exclusively by `webhook-payment` Edge Function).
+     - `log_entries_update`: block students from editing `verified_by`,
+       `verified_at`, or `points`.
+     - `mastery`: make read-only for clients; compute & write server-side via
+       RPC/Edge Function.
+     - `payments`: clients may only read own receipts; status updates come ONLY
+       from verified payment webhooks (service role).
+  7. `portal_schema.sql:123-130` (`mentor_reports_read`):
+     REMOVE `c.mentor_id = auth.uid()` immediately! A reported mentor MUST NOT
+     be able to read child/parent misconduct reports filed against them! Restrict
+     read access to reporter + platform/school moderators only.
+  8. All 6 SQL Views (`mentor_earnings`, `club_cards`, `school_coverage`,
+     `marking_queue`, `students_needing_help`, `talent_leaderboard`):
+     Recreate with `WITH (security_invoker = true)` so PostgREST enforces caller RLS!
+
+7.2 SCHEMA ADDITIONS & MIGRATION STRUCTURE
+--------------------------------------------------------------------------------
+Organize `supabase/` properly:
+  supabase/
+    config.toml
+    migrations/
+      0001_core_clubs_and_profiles.sql    (fixed schema.sql + auth trigger)
+      0002_school_curriculum_marking.sql  (fixed school_schema.sql + per-class pricing,
+                                           term_calendar jsonb, exam_board, nullable ca_weight)
+      0003_portals_reviews_moderation.sql (fixed portal_schema.sql + moderation queue)
+      0004_requests_gamification_kids.sql (NEW: learning_requests, request_votes,
+                                           notifications, daily_quests, streak_state,
+                                           kids_school_tracks, club_illustrations)
+      0005_safeguarding_audit_telemetry.sql (NEW: guardian_consents with OTP/policy_version,
+                                             audit_log append-only, ai_events cost ledger,
+                                             messages.client_msg_id idempotency unique idx)
+      0006_storage_buckets_and_rls.sql    (Buckets: club-art [public CDN],
+                                           club-materials [club-scoped private],
+                                           submissions-photos [private signed URLs, 90d TTL])
+    seed.sql                              (NERDC 2025 corrected curriculum_topics +
+                                           initial flagship clubs & kids tracks)
+    functions/                            (7 Deno/TypeScript Edge Functions below)
+
+7.3 SUPABASE EDGE FUNCTIONS (SERVER-SIDE AI, IMAGES, CONSENT & PAYMENTS)
+--------------------------------------------------------------------------------
+1. `ai-chat` (Grounded Socratic Chat + 4-Layer Guardrails + Streaming):
+   - Validates JWT, verifies `is_club_member` & `guardian_approved` (if <18).
+   - Loads THIS club's active `materials.extracted_text` & `ai_outline` + learner
+     `AgeBand` (`10-12` CEFR A2 -> `19+` CEFR B2) + `AssistLevel`.
+   - Runs 4-Layer `GuardrailStack` server-side:
+     L4 Crisis/PII Pre-Check -> L1 Input Classifier -> L2 Grounded Tutor under
+     `NoAnswerContract` -> L3 Separate Compliance Validator (fail-closed, max 2
+     retries) -> L4 Post-Check.
+   - Streams response via SSE to Flutter client; persists AI message to
+     `public.messages`, logs `AssistLevel`/flags (NOT private question text) to
+     `public.ai_uses`, and logs token cost to `public.ai_events`.
+2. `ai-ingest` & `ai-generate`:
+   - Triggered when mentor uploads PDF/slides/notes/audio to `club-materials`.
+   - Extracts text, generates structured `Tutor` path nodes, `Imagine` JSON
+     Canvas simulation configs, and `Assess` 3-level question banks as `draft`
+     rows in `learning_objects` for teacher review (`MentorIngestScreen`).
+3. `ai-transcribe-grade`:
+   - Accepts compressed exercise-book photo (<300 KB) from `submissions-photos`.
+   - Step 1 (DEFAULT): Transcribes handwriting with per-line confidence scores.
+   - Step 2 (OPT-IN): Drafts rubric marks & feedback against `assignments.rubric`.
+   - NEVER writes `teacher_score` or `marked_at` — strictly populates `ai_*`
+     draft columns until teacher taps Confirm!
+4. `ai-illustrate`:
+   - Generates club cover WebP art (Imagen/Gemini Image) ONCE per club into
+     `club-art` Storage bucket, OR generates safe code-driven SVG / JSON Canvas
+     diagrams for lessons & chat explanations.
+5. `assess-submit`:
+   - Evaluates student answers server-side, runs BKT-lite + FSRS mastery update
+     in `public.mastery`, updates `club_level_progress`, inserts verified
+     `log_entries`, and auto-raises `escalations` when stuck twice.
+6. `guardian-consent`:
+   - Issues single-use 72-hour OTP link via WhatsApp/SMS to guardian phone;
+     verifies OTP, writes immutable `guardian_consents` audit row, flips
+     `profiles.guardian_approved = true` via service role.
+7. `webhook-payment`:
+   - Verifies Paystack / Flutterwave HMAC signatures & school Dedicated Virtual
+     Account (DVA) transfers -> records `payments` -> activates `memberships` or
+     `schools` class entitlements -> schedules mentor 80/20 payout split.
+
+7.4 FLUTTER CLIENT WIRING & OFFLINE-FIRST ARCHITECTURE
+--------------------------------------------------------------------------------
+Packages to add to `pubspec.yaml`:
+  * `supabase_flutter` (Auth, PostgREST, Realtime, Storage, Edge Functions)
+  * `connectivity_plus` (drives `ConnectivityService.update()` for real!)
+  * `sqflite` (or `drift`) — local SQLite cache for downloaded club lessons,
+    persistent offline chat outbox (with `client_msg_id` idempotency!), and
+    surviving mid-quiz power outages / app restarts!
+  * `cached_network_image` — disk-cached club art & covers (replaces
+    `SharedPreferences` base64 bloat)
+  * `flutter_svg` — crisp offline mascot, badges, and AI-generated SVG diagrams
+  * `share_plus` — real Android share sheet for exported PDF Work Outlines &
+    Learning Reports (fixes saving to invisible internal app folder!)
+  * Remove dead/unused code or wire `file_picker` & `image_picker` cleanly.
+
+AppState Refactor (CRITICAL):
+  * Replace global `messages`, `materials`, `milestones` with `Map<String, List<...>>`
+    keyed by `clubId`!
+  * Replace dead `ClubesRepository` with real `SupabaseClubesRepository`
+    (with seamless offline fallback to SQLite cache + Demo/Seed mode when
+    `SUPABASE_URL` is unset for local dev!).
+  * Wire `PerformanceProfile` getters (`cardDecodeWidth`, `avatarDecodeWidth`,
+    `listCacheExtent`, `motionScale`) into ALL image widgets and `ListView`s.
+  * Add Android Manifest `CAMERA` permission + deep-link intent filters (for
+    Supabase auth callbacks & guardian approval links) + real release keystore.
+
+================================================================================
+PART 8 — AI IN CHATS, GUARDRAILS & COST GOVERNANCE
+================================================================================
+
+8.1 LIVE AI CHAT USER EXPERIENCE (WHATSAPP-FAMILIAR + SOCRATIC)
+--------------------------------------------------------------------------------
+Inside every Club's `Chat` tab:
+  * **Scoped Grounding**: Every prompt automatically injects ONLY that club's
+    mentor material + current lesson node + student's recent Assess errors
+    (Koji-style screen-state awareness) + `AgeBand` reading level.
+  * **Streaming Tokens**: Render streaming AI chunks smoothly inside the AI
+    bubble (replacing the 1100ms fake timer), with a "Stop" button and instant
+    `SpeakerButton` TTS playback once complete.
+  * **Transparent Assist Levels** (4-layer guarded):
+    - `Guide` (default): Socratic hints & questions, never gives the answer.
+    - `Explain`: Walks through a worked parallel method; student does final step.
+    - `Answer`: Gives full answer, clearly badged `"Teacher can see this"` and
+      logged as a behavioral flag in `ai_uses` (never shamed, never banned).
+    - `Assessment`: Locked during Assess quizzes (smaller hints only).
+  * **Inline Code Illustrations in Chat**: When explaining physics/math/bio
+    concepts, AI can attach a compact JSON/SVG diagram card right inside the
+    chat bubble (e.g., force diagram, fraction bar, circuit schematic) rendered
+    natively in Flutter!
+  * **Offline Resilience**: If offline, `ChatScreen` runs local L1/L4 safety
+    checks, queues the message in SQLite outbox (`Delivery.queued`), and
+    auto-flushes in exact order with `client_msg_id` deduplication on reconnect.
+
+8.2 MODEL COST BUDGET (KEEPING UNDER NGN 3-18 / STUDENT / TERM)
+--------------------------------------------------------------------------------
+Fix stale prices in `lib/services/model_router.dart` and run routing server-side:
+  * **Student Chat & Classification**: Fast flash-tier (`z-ai/glm-5.3-flash` or
+    equivalent paid zero-training tier) + prompt caching of club material ->
+    keeps chat under ~NGN 4-6/student/term.
+  * **Compliance Validator (L3)**: Small ultra-cheap model (~NGN 0.50/term).
+  * **Lesson Generation & Diagrams**: Runs ONCE per material per class (shared
+    across 40 students!) -> ~NGN 2-4/student/term.
+  * **OCR & Draft Marking**: On-device legibility gate -> PP-OCRv6 / flash
+    vision cascade -> ~NGN 3-5/student/term.
+  * **AI Illustrations**: Generated ONCE per club/lesson on server (WebP CDN)
+    or via SVG/JSON code -> <NGN 1/student/term.
+  * **Total Target**: ~NGN 10.65 - 18.00 / student / term (3-5% of school
+    revenue at NGN 25,000/class/year!).
+
+================================================================================
+PART 9 — HIGH-VALUE FEATURES & POSSIBILITIES TO ADD
+================================================================================
+
+High-leverage additions grounded in our Nigerian target market:
+  1. **Class Join Codes (6-Character School Codes)**:
+     - Teacher creates a class (e.g., `SS2-PHY-4K9`) -> prints/writes on board ->
+       40 students join in 60 seconds and auto-receive their school's NERDC
+       scheme, kids tracks (for primary/JSS), and school-paid entitlement.
+  2. **WhatsApp Weekly Parent Digest (1-Tap Share / Auto-Send)**:
+     - Every Friday, parents receive a crisp summary of their child's verified
+       work, streak, and "1 question to ask your child at dinner" — drives huge
+       parent trust and school renewals.
+  3. **Offline Club Pack Downloads with Naira & MB Cost Preview**:
+     - Before downloading a club for offline use, show exact size & data cost
+       (e.g., `"3.2 MB · ~NGN 15 on bundle"`). Works 100% offline in Tutor,
+       Imagine, and Assess once downloaded.
+  4. **Mentor Review, Rating & Moderation Safety Queue**:
+     - Surface real aggregated star ratings on `MentorProfileScreen` &
+       `ClubDetailScreen`; add a private Moderation Queue (School Admin /
+       Platform Safety role) to review `mentor_reports` — strictly invisible to
+       the reported mentor!
+  5. **Verified Portfolio PDF Export (Shareable Everywhere)**:
+     - Upgrade `ClubPdfService` with clean typography, mastery charts, QR/code
+       verification link (when online), and Android system share sheet
+       (`share_plus`) so students/parents can WhatsApp the PDF to a principal,
+       parent, or internship recruiter in 1 tap.
+  6. **Companies & Virtual Internships (16+ Pipeline)**:
+     - Real Supabase-backed `company_tracks` + real opt-in talent showcase built
+       ONLY from mentor-verified Logbook artifacts & confirmed submissions (fixing
+       the fake candidate PDF export bug!).
+  7. **School Head-Teacher Dashboard (Phase 5)**:
+     - Term scheme coverage heatmap across all classes (real NERDC codes),
+       at-risk student alerts, and 1-tap Term Summary PDF/WhatsApp export.
+
+================================================================================
+PART 10 — PHASED IMPLEMENTATION ROADMAP & ACCEPTANCE GATES
+================================================================================
+
+PHASE 0 — EMERGENCY STABILIZATION & SECURITY KILL LIST (Week 1)
+  [ ] Remove hardcoded Gemini API key from `lib/core/config/app_config.dart:43`
+  [ ] Fix `LearningReportScreen:988` Row stretch crash & dark-mode invisible text
+  [ ] Fix `RequestsScreen:874` Mentor Queue Row crash & SnackBar contrast
+  [ ] Fix `PaywallScreen:71` / `AppState.joinClub` paid club join bug
+  [ ] Fix `SplashScreen:90` `ExcludeSemantics` bug (`excluding: !_done`)
+  [ ] Fix `TeacherHomeScreen` role trap (add Settings/Profile exit) & empty-club crash
+  [ ] Fix missing/trapped back buttons (`AssessScreen`, `ImagineScreen`,
+      `ProfileScreen`, `LogbookScreen`, `SearchScreen`)
+  [ ] Fix ALL systemic light/dark contrast bugs in `game_ui.dart`, `chat_screen.dart`,
+      `search_screen.dart`, `paywall_screen.dart`, `logbook_screen.dart`
+  [ ] Scope `AppState` (`messages`, `materials`, `milestones`, `activeMaterial`)
+      by `clubId` so clubs stop sharing Robotics data
+  [ ] Fix `ImagineScreen` Geometry roof-area math bug + pause idle 60fps loops
+  [ ] Fix `AssessScreen` `_AccuracyRing` painter & division-by-zero guard
+  [ ] Fix `flutter analyze` deprecated import warnings / unnecessary import
+  GATE: `flutter analyze` = 0 issues; `flutter test` 100% passing; zero crashes
+        across every screen in both Light and Dark modes.
+
+PHASE 1 — NAVIGATION, UI RESTRUCTURE, KIDS MODE & GAMIFICATION (Weeks 2-3)
+  [ ] Delete dead/duplicate screens (`explore_screen.dart`, `lesson_screen.dart`,
+      old `netflix_home_screen.dart`); move `club_card.dart` to `lib/widgets/`
+  [ ] Rebuild `HomeShell` with confirmed 4-tab layout (`Home · My Clubs · Me ·
+      Settings`) + proper SafeArea & bottom inset spacing + visible OfflineBanner
+  [ ] Build clean, low-text `HomeScreen`: prominent Request a Topic CTA, "Your
+      Clubs" with poster-beside-description cards, zero filler text, zero
+      Imagine/Assess clutter, age-gated 16+ Companies card
+  [ ] Upgrade `ClubDetailScreen` & `ClubWorkspaceScreen` with smooth fading club
+      cover poster hero -> 4 club-scoped modes (`Path [Tutor]`, `Chat`,
+      `Imagine`, `Assess`) + wire `MentorProfileScreen` from `_MentorCard`
+  [ ] Build clean `MeScreen` (Profile): interactive expandable Verified Work
+      (hidden by default), clickable Points Earned club breakdown, hidden-surface
+      Levels expanding to per-club levels, My Report, PDF Export, compact
+      Learning Time, Partner removed
+  [ ] Build dedicated `SettingsScreen` tab housing Theme, wired Low-Data &
+      Low-End toggles, Offline Library, Account/Role, School Pricing, and
+      Dedicated Legal Section
+  [ ] Re-wire streamlined `OnboardingScreen` (Age Gate -> automatic **Kids Mode
+      Shell** for ages 6-12 with 56dp `Density.kid`, TTS ON by default, school
+      kids tracks, Parent Gate)
+  [ ] Fix `ParentHomeScreen` (real consent toggle + dynamic `"[Child's Name]'s
+      work"` Logbook + read-only club preview)
+  [ ] Implement Duolingo-style Winding Path (`ClubPathPainter`), Daily Quests,
+      Weekly Streak + 2 Mercy Passes, and upgraded `TutorPlayerScreen`
+  GATE: Every screen passes light/dark WCAG AA contrast; 60fps scroll on
+        budget Android; Onboarding -> Kids/Student/Parent/Teacher flows verified.
+
+PHASE 2 — ILLUSTRATIONS & CODE-DRIVEN AI IMAGEN PIPELINE (Week 4)
+  [ ] Add `flutter_svg` & `cached_network_image`; optimize bundled images to
+      WebP (<35 KB each) so arm64 APK stays <= 18-20 MB
+  [ ] Build `tool/generate_illustrations.py` (Imagen / Gemini Image API) to
+      generate consistent Clubes-palette WebP covers, onboarding art, Kids
+      posters, and empty states (zero photorealistic people)
+  [ ] Add SVG Mascot ("Lucy") poses + Mastery Badges
+  [ ] Build JSON-to-Canvas Diagram Renderer for Imagine & Chat code illustrations
+  [ ] Replace `CoverArtService` SharedPreferences base64 cache with disk cache
+      wired to `PerformanceProfile.cardDecodeWidth` & `ConnectivityService`
+  GATE: Arm64 release APK <= 20 MB; zero network calls required to render UI;
+        RAM <= 150 MB with 5 clubs loaded.
+
+PHASE 3 — SUPABASE BACKEND, SECURITY, AUTH & OFFLINE SYNC (Weeks 5-6)
+  [ ] Fix all 3 SQL compilation bugs & 9 critical RLS vulnerabilities across
+      ordered `supabase/migrations/0001..0006.sql` + `supabase/seed.sql`
+  [ ] Deploy `supabase/config.toml` & Storage buckets (`club-art`,
+      `club-materials`, `submissions-photos`) with strict RLS
+  [ ] Add `supabase_flutter`, `connectivity_plus`, `sqflite`, `share_plus`
+  [ ] Implement real `BackendGateway.bootstrap()`, Supabase Auth (OTP + School
+      Class Codes), Realtime subscriptions (`messages`, `learning_objects`,
+      `submissions`, `escalations`), and SQLite offline outbox + club cache
+  [ ] Wire `guardian-consent` (WhatsApp/SMS OTP) & `webhook-payment` (Paystack /
+      Flutterwave / school DVA invoices)
+  GATE: Automated RLS security test suite proves a student CANNOT self-grade,
+        self-approve consent, spoof AI messages, or read mentor reports;
+        airplane-mode chat queues 3 messages and delivers once in order on sync.
+
+PHASE 4 — LIVE AI IN CHATS, GUARDRAILS & TEACHER TOOLS (Weeks 7-8)
+  [ ] Deploy Edge Functions: `ai-chat` (full 4-layer `GuardrailStack` + SSE
+      streaming + `ModelRouter` + `ai_uses`/`ai_events` logging), `ai-ingest`,
+      `ai-generate`, `ai-transcribe-grade`, `ai-illustrate`, `assess-submit`
+  [ ] Wire `ChatScreen` (real streaming AI, grounded per club, AssistLevel
+      chips, inline code diagrams, message reporting)
+  [ ] Wire `MarkWorkScreen` to real `WorkCaptureService` camera + legibility
+      gate + transcription-first flow + editable confirm screen
+  [ ] Wire `MentorIngestScreen` to real `FilePicker` + editable AI drafts
+  [ ] Wire `TeacherDashboardScreen` to real NERDC 2025 `lib/data/curriculum.dart`
+      + working Export / Assign / Student Drilldown actions
+  [ ] Run 200-page real Nigerian exercise-book OCR benchmark & cost audit
+  GATE: AI cost verified <= NGN 18/student/term; zero answer leaks in Assess/
+        Guide adversarial test; teacher marks 10 real scripts without typing.
+
+PHASE 5 — ECOSYSTEM FEATURES & REDMI 13C PILOT LAUNCH (Weeks 9-10)
+  [ ] Upgrade `CompaniesPortalScreen` (16+ age-gated, real Supabase tracks,
+      real opt-in verified talent showcase, fixed candidate PDF export)
+  [ ] Build Mentor Moderation Queue & School Admin Dashboard
+  [ ] Upgrade `ClubPdfService` + `share_plus` Android share flow
+  [ ] Configure Android release signing keystore, `CAMERA` & deep-link manifest
+  [ ] Legal Gate: NDPC registration, DPIA, paid zero-training AI DPAs
+  [ ] Real-Device Gate on Redmi 13C: cold start p90 < 2s, chat 250 msgs p90
+      build < 8ms, offline quiz/chat survival, arm64 APK <= 20 MB
+  [ ] Launch 1-school, 1-term SS2 pilot (30-40 students) and measure CA gain.
+
+================================================================================
+END OF BASE PLAN
+================================================================================

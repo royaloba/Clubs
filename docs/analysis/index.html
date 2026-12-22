@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clubes — Project Anatomy</title>
+<style>
+/* ============================================================ FONTS */
+@font-face{font-family:'Bricolage';src:url('../../assets/fonts/BricolageGrotesque-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:'Bricolage';src:url('../../assets/fonts/BricolageGrotesque-ExtraBold.ttf') format('truetype');font-weight:800;font-display:swap}
+@font-face{font-family:'Figtree';src:url('../../assets/fonts/Figtree-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'Figtree';src:url('../../assets/fonts/Figtree-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:'Figtree';src:url('../../assets/fonts/Figtree-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:'Figtree';src:url('../../assets/fonts/Figtree-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+
+/* ============================================================ TOKENS */
+:root{
+  --blue:#3B3BF5; --pink:#FF6FA5; --sun:#FFCF33; --mint:#5FDDB0;
+  --ink:#15152E; --paper:#F6F7FF;
+  --bg:#F6F7FF; --surface:#FFFFFF; --surface2:#EEF0FA; --border:#E1E2F0;
+  --text:#15152E; --muted:#5B5B78; --shadow:0 18px 50px rgba(21,21,46,.08);
+  --curve:cubic-bezier(.2,.8,.2,1);
+  --leaf:26px 10px 26px 26px; --leaf2:10px 26px 26px 26px;
+  --blue-tint:rgba(59,59,245,.10); --pink-tint:rgba(255,111,165,.12);
+  --sun-tint:rgba(255,207,51,.16); --mint-tint:rgba(95,221,176,.14);
+  --red:#E14B5A; --amber:#E39B24;
+}
+[data-theme="dark"]{
+  --bg:#0E0F1F; --surface:#191A33; --surface2:#222344; --border:#2D2F52;
+  --text:#EEF0FF; --muted:#A9ABCB; --shadow:0 20px 60px rgba(0,0,0,.35);
+  --blue-tint:rgba(59,59,245,.20); --pink-tint:rgba(255,111,165,.18);
+  --sun-tint:rgba(255,207,51,.16); --mint-tint:rgba(95,221,176,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Figtree',system-ui,-apple-system,sans-serif;line-height:1.6;transition:background .35s var(--curve),color .35s var(--curve)}
+h1,h2,h3,h4{font-family:'Bricolage','Figtree',sans-serif;line-height:1.12;margin:0;letter-spacing:-.02em}
+p{margin:0 0 12px}
+a{color:var(--blue);text-decoration:none}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;background:var(--surface2);padding:2px 6px;border-radius:6px;color:var(--pink)}
+button{font-family:inherit;cursor:pointer}
+
+/* ============================================================ LAYOUT */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+section{padding:84px 0 16px;border-top:1px solid var(--border)}
+section:first-of-type{border-top:0}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:34px;flex-wrap:wrap}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:12px}
+.eyebrow::before{content:'';width:22px;height:3px;background:var(--blue);border-radius:3px}
+h2{font-size:clamp(28px,4.2vw,46px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+.lede{color:var(--muted);max-width:720px;font-size:16px;margin-top:12px}
+
+/* ============================================================ NAV */
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--border)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:68px;gap:18px}
+.brand{display:flex;align-items:center;gap:11px;font-family:'Bricolage',sans-serif;font-weight:800;font-size:20px;letter-spacing:-.03em}
+.brand .mark{width:32px;height:32px;border-radius:11px 4px 11px 11px;background:linear-gradient(135deg,var(--blue),var(--pink));display:grid;place-items:center;color:#fff;font-size:16px;box-shadow:0 6px 16px rgba(59,59,245,.35)}
+.nav-links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{color:var(--muted);font-size:13px;font-weight:600;padding:8px 11px;border-radius:10px;white-space:nowrap;transition:.2s var(--curve)}
+.nav-links a:hover{background:var(--surface2);color:var(--text)}
+.nav-links a.active{background:var(--blue-tint);color:var(--blue)}
+.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);display:grid;place-items:center;font-size:17px;transition:.2s var(--curve);flex:none}
+.icon-btn:hover{transform:translateY(-2px);border-color:var(--blue);color:var(--blue)}
+
+/* ============================================================ HERO */
+.hero{padding:70px 0 60px;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;width:520px;height:520px;right:-160px;top:-180px;border-radius:50%;background:radial-gradient(circle,var(--blue-tint),transparent 68%);pointer-events:none}
+.hero h1{font-size:clamp(38px,6.2vw,72px);font-weight:800;max-width:900px}
+.hero h1 .grad{background:linear-gradient(100deg,var(--blue),var(--pink) 55%,var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .tagline{font-size:clamp(16px,2.2vw,21px);color:var(--muted);max-width:760px;margin-top:20px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.chip{font-size:12px;font-weight:700;padding:7px 13px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+.chip b{color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:46px;position:relative;z-index:1}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--leaf);padding:20px;box-shadow:var(--shadow);transition:.3s var(--curve)}
+.stat:nth-child(even){border-radius:var(--leaf2)}
+.stat:hover{transform:translateY(-4px)}
+.stat .num{font-family:'Bricolage',sans-serif;font-size:40px;font-weight:800;line-height:1;color:var(--blue)}
+.stat:nth-child(2) .num{color:var(--pink)} .stat:nth-child(3) .num{color:var(--amber)} .stat:nth-child(4) .num{color:var(--mint)}
+.stat .lbl{font-size:12px;color:var(--muted);margin-top:9px;font-weight:600}
+
+/* ============================================================ CARDS */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--leaf);padding:24px;box-shadow:var(--shadow);transition:.3s var(--curve)}
+.card:nth-child(even){border-radius:var(--leaf2)}
+.card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--blue) 40%,var(--border))}
+.card h3{margin-bottom:10px}
+.card p{color:var(--muted);font-size:14px;margin-bottom:0}
+.callout{border-left:4px solid var(--blue);background:var(--blue-tint);border-radius:0 14px 14px 0;padding:18px 20px;margin:22px 0;font-size:14px}
+.callout.warn{border-color:var(--amber);background:var(--sun-tint)}
+.callout.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+
+/* ============================================================ THREE APPS SWITCH */
+.switch{display:flex;gap:6px;background:var(--surface2);padding:6px;border-radius:14px;margin-bottom:22px;flex-wrap:wrap}
+.switch button{flex:1;min-width:140px;border:0;background:transparent;color:var(--muted);font-weight:700;font-size:14px;padding:11px 14px;border-radius:10px;transition:.25s var(--curve)}
+.switch button.on{background:var(--surface);color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.panel{display:none;animation:fade .4s var(--curve)}
+.panel.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tabrow{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.tabpill{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface2);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px}
+.tabpill .dot{width:10px;height:10px;border-radius:50%}
+.tabpill.ghost{opacity:.5;text-decoration:line-through}
+
+/* ============================================================ SCREEN MAP */
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.search{flex:1;min-width:220px;position:relative}
+.search input{width:100%;padding:13px 16px 13px 42px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;outline:none;transition:.2s var(--curve)}
+.search input:focus{border-color:var(--blue)}
+.search span{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.filters{display:flex;gap:7px;flex-wrap:wrap}
+.fbtn{border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;padding:9px 13px;border-radius:999px;transition:.2s var(--curve)}
+.fbtn:hover{color:var(--text)}
+.fbtn.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.screen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:13px}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;text-align:left;color:var(--text);transition:.25s var(--curve);position:relative;overflow:hidden}
+.scard:hover{transform:translateY(-4px);border-color:var(--blue);box-shadow:var(--shadow)}
+.scard .bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+.scard .fn{font-family:ui-monospace,monospace;font-size:12.5px;font-weight:700;word-break:break-all;line-height:1.35}
+.scard .meta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11px;color:var(--muted)}
+.badge{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
+.b-tab{background:var(--mint-tint);color:#12855f}
+.b-keep{background:var(--blue-tint);color:var(--blue)}
+.b-merge{background:var(--sun-tint);color:#8a6300}
+.b-orphan{background:var(--surface2);color:var(--muted)}
+.b-off{background:var(--pink-tint);color:#c02c68}
+[data-theme="dark"] .b-tab{color:#7be3c0}[data-theme="dark"] .b-merge{color:#ffd76b}[data-theme="dark"] .b-off{color:#ff9bc4}
+.empty{padding:40px;text-align:center;color:var(--muted);grid-column:1/-1}
+
+/* ============================================================ ISSUES */
+.sev{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 9px;border-radius:6px;text-transform:uppercase}
+.sev.critical{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.sev.major{background:var(--sun-tint);color:#8a6300}
+.sev.minor{background:var(--blue-tint);color:var(--blue)}
+[data-theme="dark"] .sev.major{color:#ffd76b}
+.issue{border:1px solid var(--border);border-radius:16px;background:var(--surface);margin-bottom:10px;overflow:hidden;transition:.2s var(--curve)}
+.issue.open{border-color:var(--blue)}
+.issue summary{list-style:none;display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer;font-weight:700;font-size:14.5px}
+.issue summary::-webkit-details-marker{display:none}
+.issue summary .chev{margin-left:auto;color:var(--muted);transition:.25s var(--curve)}
+.issue.open summary .chev{transform:rotate(90deg)}
+.issue .body{padding:0 18px 18px;font-size:13.5px;color:var(--muted);border-top:1px solid var(--border);padding-top:16px}
+.issue .body strong{color:var(--text)}
+.issue .where{font-family:ui-monospace,monospace;font-size:12px;color:var(--pink);background:var(--surface2);padding:8px 11px;border-radius:8px;display:inline-block;margin-bottom:12px}
+
+/* ============================================================ FEATURES */
+.feat{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)}
+.feat:last-child{border-bottom:0}
+.feat .name{font-weight:700;font-size:14px}
+.feat .name small{display:block;color:var(--muted);font-weight:500;font-size:11.5px;margin-top:3px}
+.bar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--surface2)}
+.bar i{display:block;height:100%;transition:width 1s var(--curve)}
+.bar .r{background:var(--mint)} .bar .m{background:var(--sun)} .bar .a{background:var(--red)}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-bottom:14px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* ============================================================ CONSTRAINTS */
+.con{display:flex;gap:13px;align-items:flex-start;padding:16px;border:1px solid var(--border);border-radius:15px;background:var(--surface);transition:.25s var(--curve)}
+.con:hover{transform:translateX(3px)}
+.con .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;flex:none;font-size:15px}
+.con.pass .ico{background:var(--mint-tint);color:#12855f} .con.warn .ico{background:var(--sun-tint);color:#8a6300} .con.fail .ico{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+[data-theme="dark"] .con.pass .ico{color:#7be3c0}[data-theme="dark"] .con.warn .ico{color:#ffd76b}
+.con .t{font-weight:700;font-size:14px}
+.con .n{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* ============================================================ BLUEPRINT */
+.bp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.bp-tabs button{border:1px solid var(--border);background:var(--surface);color:var(--muted);padding:11px 18px;border-radius:13px;font-weight:800;font-size:14px;transition:.25s var(--curve)}
+.bp-tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue);transform:translateY(-2px)}
+.bp-panel{display:none;animation:fade .4s var(--curve)}
+.bp-panel.on{display:grid;grid-template-columns:1.1fr .9fr;gap:24px}
+@media(max-width:760px){.bp-panel.on{grid-template-columns:1fr}}
+.bp-main{background:var(--surface);border:1px solid var(--border);border-radius:var(--leaf);padding:28px;box-shadow:var(--shadow)}
+.bp-main .bigicon{font-size:34px;margin-bottom:14px}
+.bp-main h3{font-size:26px;margin-bottom:8px}
+.bp-main .src{font-family:ui-monospace,monospace;font-size:12px;color:var(--blue);margin-bottom:18px;display:inline-block}
+.bp-main ul{margin:18px 0 0;padding-left:20px;color:var(--muted);font-size:14px}
+.bp-main li{margin-bottom:9px}
+.bp-main li::marker{color:var(--blue)}
+.side-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--leaf2);padding:22px}
+.side-card h4{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:14px}
+.side-card .row{padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.side-card .row:last-child{border:0}
+.side-card .row b{color:var(--blue)}
+
+/* ============================================================ ROADMAP */
+.road{position:relative;padding-left:38px}
+.road::before{content:'';position:absolute;left:13px;top:8px;bottom:8px;width:2px;background:var(--border)}
+.step{position:relative;padding:0 0 26px}
+.step .n{position:absolute;left:-38px;top:0;width:28px;height:28px;border-radius:9px 4px 9px 9px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;z-index:1}
+.step:nth-child(2) .n{background:var(--pink)} .step:nth-child(3) .n{background:var(--amber)} .step:nth-child(4) .n{background:var(--mint)} .step:nth-child(5) .n{background:var(--blue)} .step:nth-child(6) .n{background:var(--pink)}
+.step h3{font-size:17px;margin-bottom:6px}
+.step p{color:var(--muted);font-size:13.5px;margin:0}
+
+/* ============================================================ MODAL */
+#modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(8,9,24,.65)}
+#modal.on{display:flex;animation:fade .25s var(--curve)}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:24px;max-width:650px;width:100%;max-height:86vh;overflow:auto;padding:30px;position:relative;box-shadow:0 30px 90px rgba(0,0,0,.4)}
+.modal-box .x{position:absolute;right:18px;top:18px;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:18px}
+.modal-box .mfile{font-family:ui-monospace,monospace;font-size:13px;color:var(--blue);word-break:break-all;margin-bottom:10px;padding-right:40px}
+.modal-box h3{font-size:24px;margin-bottom:16px;padding-right:40px}
+.modal-box .mbody{font-size:14px;color:var(--muted)}
+.modal-box .mev{margin-top:20px;background:var(--surface2);border-radius:12px;padding:16px;font-family:ui-monospace,monospace;font-size:12px;line-height:1.7;color:var(--pink);word-break:break-word}
+
+/* ============================================================ FOOTER */
+footer{border-top:1px solid var(--border);margin-top:70px;padding:34px 0 50px;color:var(--muted);font-size:13px}
+footer .f{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+
+/* ============================================================ MISC */
+.reveal{opacity:0;transform:translateY(18px);transition:.6s var(--curve)}
+.reveal.in{opacity:1;transform:none}
+::selection{background:var(--blue);color:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+@media(max-width:760px){nav .nav-links{display:none}.hero{padding-top:44px}section{padding-top:60px}.feat{grid-template-columns:1fr;gap:8px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="brand"><span class="mark">C</span> Clubes <span style="color:var(--muted);font-weight:500;font-size:13px">/ anatomy</span></div>
+    <nav class="nav-links" id="navlinks">
+      <a href="#overview" class="active">Overview</a>
+      <a href="#tabs">The 3 Apps</a>
+      <a href="#screens">All 30 Pages</a>
+      <a href="#broken">Broken</a>
+      <a href="#notneeded">Not Needed</a>
+      <a href="#features">Features</a>
+      <a href="#constraints">Constraints</a>
+      <a href="#blueprint">5-Tab Plan</a>
+      <a href="#roadmap">Roadmap</a>
+    </nav>
+    <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+  </div>
+</header>
+
+<main>
+<!-- ============================================================ OVERVIEW -->
+<section id="overview" class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Deep analysis · 4 parallel investigations · 23 Nov 2026</div>
+    <h1>The app you have is<br><span class="grad">not the app you think.</span></h1>
+    <p class="tagline">A polished local demo wearing the shell of a Nigerian school product. This site maps every page, every broken thing, every page that doesn't belong, and the exact path to the 5 tabs you want.</p>
+    <div class="chips">
+      <span class="chip"><b>30</b> screen files</span>
+      <span class="chip"><b>4</b> tabs live → <b>5</b> intended</span>
+      <span class="chip"><b>0</b> wired backend</span>
+      <span class="chip"><b>4</b> orphaned pages</span>
+      <span class="chip"><b>2</b> off-mission tabs</span>
+      <span class="chip"><b>10</b> dead buttons</span>
+    </div>
+    <div class="stats" id="stats">
+      <div class="stat"><div class="num" data-count="30">0</div><div class="lbl">Screens in lib/screens</div></div>
+      <div class="stat"><div class="num" data-count="70" data-suffix="%">0</div><div class="lbl">Polished demo UI</div></div>
+      <div class="stat"><div class="num" data-count="5" data-suffix="%">0</div><div class="lbl">Real backend</div></div>
+      <div class="stat"><div class="num" data-count="57">0</div><div class="lbl">Analyze issues</div></div>
+    </div>
+    <div class="callout bad" style="margin-top:38px"><strong>The single most important finding:</strong> the service layer and the UI layer are two separate apps that never meet. `AiService`, `GuardrailStack`, `ModelRouter`, `ClubesRepository` and `WorkCaptureService` have <strong>zero screen callers</strong>. Every hard constraint that depends on them is currently cosmetic.</div>
+  </div>
+</section>
+
+<!-- ============================================================ THREE APPS -->
+<section id="tabs">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="eyebrow">01 · The tab problem</div><h2>Three different apps</h2><p class="lede">The plan of record, the live code and your intent describe three different products. Pick one to see what each actually ships.</p></div>
+    </div>
+    <div class="switch" id="appSwitch">
+      <button class="on" data-p="plan">📘 Plan of record</button>
+      <button data-p="live">🔴 Live code</button>
+      <button data-p="want">✅ Your intent</button>
+    </div>
+    <div class="panel on" id="p-plan">
+      <div class="card"><h3>CLUBES_APP_PLAN.md:70-82</h3><p>Five student tabs, designed around discovery and record-keeping. The three learning modes live <em>inside</em> a club, reached through chat → workspace. The school, teacher and parent tiers are separate shells.</p>
+        <div class="tabrow"><span class="tabpill"><span class="dot" style="background:var(--blue)"></span>Explore</span><span class="tabpill"><span class="dot" style="background:var(--pink)"></span>My Clubs</span><span class="tabpill"><span class="dot" style="background:var(--sun)"></span>Search</span><span class="tabpill"><span class="dot" style="background:var(--mint)"></span>Logbook</span><span class="tabpill"><span class="dot" style="background:var(--blue)"></span>Profile</span></div>
+      </div>
+    </div>
+    <div class="panel" id="p-live">
+      <div class="card"><h3>home_shell.dart:48-60, 119-127</h3><p>Four tabs. Two are off-mission: <strong>Kids</strong> is an early-childhood portal for ages 6–12, and <strong>Companies</strong> is a B2B recruitment marketplace with a talent leaderboard and "candidates pay to learn" — a direct violation of the pricing rule. Both were the most recently modified screen files (1 Nov 2026).</p>
+        <div class="tabrow"><span class="tabpill"><span class="dot" style="background:var(--blue)"></span>Home</span><span class="tabpill"><span class="dot" style="background:var(--pink)"></span>Your Clubs</span><span class="tabpill ghost"><span class="dot" style="background:var(--sun)"></span>Kids</span><span class="tabpill ghost"><span class="dot" style="background:var(--pink)"></span>Companies</span></div>
+        <div class="callout warn" style="margin-bottom:0">And a contradiction sits in the code: <code>netflix_home_screen.dart:553-555</code> says Imagine and Assess are "never reachable from the homepage (AGENTS.md)". Promoting them to tabs reverses that.</div>
+      </div>
+    </div>
+    <div class="panel" id="p-want">
+      <div class="card"><h3>Your intended five tabs</h3><p>A return to the product core: the three learning modes become first-class destinations. The good news — <strong>Imagine and Assess are already excellent standalone screens</strong> with their own Scaffolds and optional constructors, so this is mostly a shell change. The hard truth — it won't change what the app <em>does</em> until the service layer is connected.</p>
+        <div class="tabrow"><span class="tabpill"><span class="dot" style="background:var(--blue)"></span>Home</span><span class="tabpill"><span class="dot" style="background:var(--pink)"></span>Clubs</span><span class="tabpill"><span class="dot" style="background:var(--sun)"></span>Imagine</span><span class="tabpill"><span class="dot" style="background:var(--mint)"></span>Assess</span><span class="tabpill"><span class="dot" style="background:var(--blue)"></span>Me</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SCREEN MAP -->
+<section id="screens">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="eyebrow">02 · Every page</div><h2>The 30-page map</h2><p class="lede">Search or filter. Click any card for what it does, its status and the file:line evidence.</p></div>
+      <div style="color:var(--muted);font-size:13px" id="countLabel"></div>
+    </div>
+    <div class="toolbar">
+      <div class="search"><span>⌕</span><input id="q" placeholder="Search a screen name or filename…" autocomplete="off"></div>
+      <div class="filters" id="filters">
+        <button class="fbtn on" data-f="all">All</button>
+        <button class="fbtn" data-f="tab">Tab-ready</button>
+        <button class="fbtn" data-f="keep">Keep</button>
+        <button class="fbtn" data-f="merge">Merge</button>
+        <button class="fbtn" data-f="orphan">Orphaned</button>
+        <button class="fbtn" data-f="off">Off-mission</button>
+        <button class="fbtn" data-f="delete">Delete</button>
+      </div>
+    </div>
+    <div class="screen-grid" id="screenGrid"></div>
+  </div>
+</section>
+
+<!-- ============================================================ BROKEN -->
+<section id="broken">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="eyebrow">03 · Broken pages</div><h2>What doesn't actually work</h2><p class="lede">Prioritized by impact. Expand each one for the evidence and the fix.</p></div>
+    </div>
+    <div id="issueList"></div>
+    <div class="callout" style="margin-bottom:0"><strong>Build health:</strong> <code>flutter analyze</code> → 57 issues (56 Flutter-3.47 deprecation infos + 1 unused import), not "No issues found!". <code>flutter test</code> → 73 passed, 8 failed — all golden-image diffs caused by a hardcoded MaterialIcons font path, not app logic.</div>
+  </div>
+</section>
+
+<!-- ============================================================ NOT NEEDED -->
+<section id="notneeded">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="eyebrow">04 · Pages not needed</div><h2>Delete, merge, keep</h2><p class="lede">A decisive disposition for every page that doesn't belong in the 5-tab learning app.</p></div>
+    </div>
+    <div class="grid g3">
+      <div class="card" style="border-top:4px solid var(--red)"><h3>🗑 Delete entirely · 6</h3>
+        <p><b>kids_portal_screen.dart</b> — early childhood, ages 6–12; wrong audience, duplicates parent dashboard.<br><br><b>companies_portal_screen.dart</b> — recruitment leaderboard, "candidates pay to learn", violates pricing + draft-grade rules.<br><br><b>onboarding_screen.dart</b> — 1,443 lines, zero callers.<br><br><b>mentor_profile_screen.dart</b> — zero callers anywhere.<br><br><b>explore_screen.dart</b> — dead duplicate of Home.<br><br><b>lesson_screen.dart</b> — hardcoded, ungrounded third mode implementation.</p>
+      </div>
+      <div class="card" style="border-top:4px solid var(--amber)"><h3>🔀 Merge · 5</h3>
+        <p><b>teacher_home_screen.dart</b> → Home (mentor actions).<br><br><b>parent_home_screen.dart</b> → Me (dashboard already in Profile).<br><br><b>teacher_dashboard_screen.dart</b> → Assess (mentor analytics section).<br><br><b>logbook_screen.dart</b> → under Me.<br><br><b>club_workspace_screen.dart</b>'s three private mode tabs → Tutor only, with links to the new Imagine/Assess tabs.</p>
+      </div>
+      <div class="card" style="border-top:4px solid var(--mint)"><h3>✓ Keep as overlay · 11</h3>
+        <p>splash, paywall, legal (trim recruitment section), requests, search, student_ask, school_pricing, learning_report, mark_work, mentor_ingest, teacher_dashboard (optional).<br><br><b>Data surgery, not file deletion:</b> keep <code>portals.dart</code> and <code>portal.dart</code> — the legal sections, trending topics and work-outline models are used. Delete only the Kids/Companies data classes and the recruitment legal section.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ FEATURES -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="eyebrow">05 · Feature maturity</div><h2>Real, mocked, or absent</h2><p class="lede">Each bar shows the share of genuinely working logic versus UI over fake data versus missing entirely.</p></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--mint)"></i> Real client logic</span><span><i style="background:var(--sun)"></i> Mocked / seed data</span><span><i style="background:var(--red)"></i> Absent</span></div>
+    <div class="card" id="featList"></div>
+  </div>
+</section>
+
+<!-- ============================================================ CONSTRAINTS -->
+<section id="constraints">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="eyebrow">06 · Hard constraints</div><h2>The rules vs reality</h2><p class="lede">AGENTS.md lists the non-negotiables. Here is how each one actually fares in the running app.</p></div>
+    </div>
+    <div class="grid g2" id="conList"></div>
+  </div>
+</section>
+
+<!-- ============================================================ BLUEPRINT -->
+<section id="blueprint">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="eyebrow">07 · The target</div><h2>Your 5-tab blueprint</h2><p class="lede">Click a tab to see which existing screen becomes it and what needs to change.</p></div>
+    </div>
+    <div class="bp-tabs" id="bpTabs"></div>
+    <div id="bpPanels"></div>
+    <div class="callout warn"><strong>Structural risk:</strong> <code>home_shell.dart:101-109</code> replaces the entire shell with <code>TeacherHomeScreen</code> or <code>ParentHomeScreen</code> by role. To honour "exactly 5 tabs", remove those early returns and make tabs role-aware. Also note the <em>mentor dead-end</em>: <code>TeacherHomeScreen</code> has no avatar, profile or role-switcher, so switching to Mentor strands the user until they clear app data. And <code>AppState.tabRequest</code> is declared and listened to but <strong>never written</strong> — a dead deep-link channel.</div>
+  </div>
+</section>
+
+<!-- ============================================================ ROADMAP -->
+<section id="roadmap">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="eyebrow">08 · What next</div><h2>Priority roadmap</h2><p class="lede">Fix the truth problem first, then the shell, then the flagship flows.</p></div>
+    </div>
+    <div class="road">
+      <div class="step"><div class="n">1</div><h3>Decide what this is</h3><p>Demo or product? If product: wire BackendGateway → ClubesRepository → screens. Delete or connect the dead service layer. Update CLUBES_APP_PLAN.md to match reality.</p></div>
+      <div class="step"><div class="n">2</div><h3>Restructure to 5 tabs</h3><p>Apply the mapping above. Delete the 6 dead/off-mission screens. Rewrite the 4 places in HomeShell that hardcode "4". Unify the role shells.</p></div>
+      <div class="step"><div class="n">3</div><h3>Make the flagship flows real</h3><p>Wire WorkCaptureService → capture; then transcript-first CA sheet + Logbook (research says this ships before AI marking); connect AiService + GuardrailStack to chat.</p></div>
+      <div class="step"><div class="n">4</div><h3>Fix dead buttons & the mentor trap</h3><p>10 no-op callbacks, the unguarded <code>myClubs.first</code> crash, and add a role-switch escape hatch to TeacherHomeScreen.</p></div>
+      <div class="step"><div class="n">5</div><h3>Security & cost</h3><p>Remove the bundled Gemini key, put it behind a server proxy, and enforce the ModelRouter cost budget.</p></div>
+      <div class="step"><div class="n">6</div><h3>Build hygiene</h3><p>Resolve the 57 analyze infos, fix the golden-font path so tests are green, and run on a real Redmi 13C.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap f"><span><b>Clubes — Project Anatomy.</b> Generated from 4 parallel subagent investigations + direct verification. Analysis only; no project files were modified.</span><span>Self-contained · works offline · brand fonts bundled locally</span></div></footer>
+
+<div id="modal"><div class="modal-box"><button class="x" id="modalX">×</button><div class="mfile" id="mFile"></div><h3 id="mTitle"></h3><div class="mbody" id="mBody"></div><div class="mev" id="mEv"></div></div></div>
+
+<script>
+/* ============================================================ DATA */
+const SCREENS = [
+ {n:'netflix_home_screen.dart',l:1077,f:'tab',badge:'HOME TAB',c:'var(--mint)',what:'Netflix-style discovery: hero billboard, poster rails, chip bar, search, notification bell, topic-request CTA.',detail:'The live Home tab. Loading is simulated with a 700 ms delay; pull-to-refresh calls the same fake load. Downloads is a "coming soon" SnackBar. Deliberately excludes Tutor/Imagine/Assess — the code says they are "never reachable from the homepage". Fold in Explore\'s interest chips, continue card and quick cards, then rename.',ev:'home_shell.dart:123 · netflix_home_screen.dart:66-70,193-202,553-555'},
+ {n:'my_clubs_screen.dart',l:162,f:'tab',badge:'CLUBS TAB',c:'var(--mint)',what:'Student club list plus a mentor "needs your help" escalation card.',detail:'Already the CLUBS tab. The plan promised a weekly streak strip — it is absent. Fix the club tap target to open ClubWorkspaceScreen and add a search entry field.',ev:'home_shell.dart:124 · my_clubs_screen.dart:42-61,83-91'},
+ {n:'imagine_screen.dart',l:1661,f:'tab',badge:'IMAGINE TAB',c:'var(--mint)',what:'A hub of 7 genuinely interactive animated labs: projectile, seesaw, waves, circuit, fractions, geometry, loops.',detail:'Full tab-quality screen: own Scaffold, optional labId/concept args, and a complete hub when opened with no args. Each lab is a real CustomPaint simulation with sliders/gestures. The lab catalog is static (not AI-generated, not grounded in material) and lab completion only awards XP — add a Logbook entry.',ev:'imagine_screen.dart:29-36,74-142,538-679 · imagine_lab_service.dart:35-116'},
+ {n:'assess_screen.dart',l:1081,f:'tab',badge:'ASSESS TAB',c:'var(--mint)',what:'4-phase quiz: concept picker → loading → 5 questions → results, with a real Gemini call and offline fallback.',detail:'The strongest real implementation in the repo. All constructor args optional, so it opens on a concept-picker hub — exactly what a tab needs. Calls AssessmentService with mastery, age and misconceptions; always tops up from a deterministic local engine. Caveat: generates from a concept string, not material text; writes no Logbook entry.',ev:'assess_screen.dart:46-89,104-142,198-225 · assessment_service.dart:118-167'},
+ {n:'profile_screen.dart',l:1008,f:'tab',badge:'ME TAB',c:'var(--mint)',what:'Identity, role switcher, parent dashboard, saved clubs, settings, safety and legal links.',detail:'Reuse directly as ME. It already contains the parent dashboard inline, so the separate parent shell can go. Logbook and Learning Report become pushes from here. The avatar→Profile push in Home becomes redundant.',ev:'profile_screen.dart:22-25,132-201,224-433,785-836 · netflix_home_screen.dart:218-225'},
+ {n:'home_shell.dart',l:290,f:'merge',badge:'SHELL',c:'var(--amber)',what:'The 4-tab PageView host with animated pill bar, offline banner and role-based shell swap.',detail:'Hardcodes "4" in five places: List.generate(4) at :39, labels :48, icons :49, filled :55, PageView children :122. The pill bar is index-driven and adapts automatically. The tabRequest channel is dead — declared and listened to but never written.',ev:'home_shell.dart:39-60,68-93,101-109,119-127 · app_state.dart:116'},
+ {n:'chat_screen.dart',l:1504,f:'keep',badge:'KEEP · FIX',c:'var(--blue)',what:'The WhatsApp-style core: group chat with mentor, material shelf, three-mode switcher, tinted AI bubbles, typing indicator.',detail:'UI is excellent — reverse list with 120 px cache, RepaintBoundary, guardian gate. But AI replies are hardcoded strings switched by mode and two keyword checks. The outbox is UI-only (sending → sent after 420 ms), and the mentor upload sheet has no file picker.',ev:'chat_screen.dart:110-164,249-299,303-304,724-757,1320-1447'},
+ {n:'club_workspace_screen.dart',l:541,f:'merge',badge:'TRIM',c:'var(--amber)',what:'A second implementation of all three modes as private tabs inside a club.',detail:'Tutor renders LucyGateway.tutorModules() — pure string templating that numbers section titles. Imagine and Assess tabs are lightweight launchers into the standalone screens. After promotion, keep Tutor only plus links to the new Imagine/Assess tabs.',ev:'club_workspace_screen.dart:97-228,301-381,434-535 · backend_gateway.dart:62-82'},
+ {n:'club_detail_screen.dart',l:432,f:'keep',badge:'KEEP',c:'var(--blue)',what:'Club front page: hero, mentor card and feedback, requirements, milestones, sticky join/enter bar.',detail:'Joined → workspace, paid → paywall, free → join. The "Per term · cancel anytime" copy at :407-410 conflicts with the pricing rule.',ev:'club_detail_screen.dart:92,401-434'},
+ {n:'club_card.dart',l:160,f:'keep',badge:'COMPONENT',c:'var(--blue)',what:'Reusable club card with fill meter, mentor, price and join state.',detail:'A component, not a screen — used by six screens. Keep as-is.',ev:'used by my_clubs, profile, netflix_home, explore, kids, companies'},
+ {n:'paywall_screen.dart',l:697,f:'keep',badge:'KEEP · FIX',c:'var(--blue)',what:'Paid-club checkout with "ask a parent" as the primary action.',detail:'pushReplacement into ChatScreen after payment is correct. But "Request an invoice" is a no-op, and the copy shows price "per term", contradicting the pricing rule.',ev:'paywall_screen.dart:79-83,142-160,606-612'},
+ {n:'logbook_screen.dart',l:373,f:'merge',badge:'→ ME',c:'var(--amber)',what:'Stat tiles, skill tree and verified work entries with mentor notes.',detail:'Real state — connected to AppState.mastery via observeMastery. Move under the ME tab as a pushed page or inline card.',ev:'logbook_screen.dart:24-218,221-267 · app_state.dart:429-458'},
+ {n:'learning_report_screen.dart',l:1142,f:'keep',badge:'KEEP',c:'var(--blue)',what:'A 6-section Learning Process Report with real HTML/Markdown/PDF export.',detail:'Built from live AppState; PDF export is genuine. Stays an overlay from ME and from Assess results. Off-plan but coherent.',ev:'learning_report_screen.dart:14-88 · learning_report_service.dart:115+'},
+ {n:'legal_screen.dart',l:189,f:'keep',badge:'KEEP · TRIM',c:'var(--blue)',what:'Tabbed static policy viewer with deep links.',detail:'Keep from ME, but remove the "Recruitment & Assessment" section that belongs to the Companies portal.',ev:'legal_screen.dart:28-49 · data/portals.dart:203-218'},
+ {n:'requests_screen.dart',l:971,f:'keep',badge:'KEEP',c:'var(--blue)',what:'Gamified topic/discipline requests and a notification feed.',detail:'Fully built and persisted to SharedPreferences; reachable from Home bell and CTA. Off-plan but internally coherent.',ev:'requests_screen.dart:49 · requests_state.dart:8-14 · notification_bell.dart:118-120'},
+ {n:'search_screen.dart',l:266,f:'keep',badge:'KEEP',c:'var(--blue)',what:'Filter-driven club search: category, level, price, has-space, text.',detail:'No tab in the new IA — trigger from Home header or a field in CLUBS.',ev:'search_screen.dart:39-55 · netflix_home_screen.dart:187-191'},
+ {n:'student_ask_screen.dart',l:435,f:'keep',badge:'KEEP · FIX',c:'var(--blue)',what:'Ask-anything AI screen with four AssistLevel labels and a "Teacher can see this" pill.',detail:'Replies are one hardcoded string per level; the pill writes no ai_uses row; the guardrail stack is never called. Also, a live student cannot reach it — only dead Explore and TeacherHome link here.',ev:'student_ask_screen.dart:71-95,127-138,251-253'},
+ {n:'splash_screen.dart',l:184,f:'keep',badge:'KEEP',c:'var(--blue)',what:'Animated logo cross-fade overlay with the real app mounted from frame 1.',detail:'Wired in main.dart:209. No navigation, no onboarding by design.',ev:'main.dart:209 · splash_screen.dart:85-115'},
+ {n:'lesson_screen.dart',l:1105,f:'delete',badge:'DELETE',c:'var(--red)',what:'A full single-mode lesson session with hardcoded Tutor/Imagine/Assess views.',detail:'Third, hardcoded, ungrounded implementation of the three modes. "Show me another way" and "I am stuck" are SnackBars. Port its TTS SpeakerButton, stuck affordance and Logbook write, then delete.',ev:'lesson_screen.dart:36-120,164-169,213-221,253-282'},
+ {n:'mark_work_screen.dart',l:712,f:'keep',badge:'KEEP · FIX',c:'var(--blue)',what:'Snap → read → review → save, with a confidence badge and the AI-draft-vs-teacher-mark contract.',detail:'The confirm-screen semantics are correctly encoded: markOfRecord stays null until the teacher confirms. But capture is a timed simulation with a hardcoded 0.91 confidence and fixed text, and "Fix what it read" is a no-op. The real WorkCaptureService has zero callers.',ev:'mark_work_screen.dart:81-100,144-184,407-426 · models.dart:417-422'},
+ {n:'mentor_ingest_screen.dart',l:408,f:'keep',badge:'KEEP · FIX',c:'var(--blue)',what:'Mentor reviews AI-drafted Tutor/Imagine/Assess items and publishes the accepted set.',detail:'The four drafts are a static list; publish is a 900 ms delay; the Edit button is a no-op. AiService is well-specced but has no callers.',ev:'mentor_ingest_screen.dart:176,214-307'},
+ {n:'teacher_home_screen.dart',l:484,f:'merge',badge:'→ HOME',c:'var(--amber)',what:'Mentor home with Mark work / Answer actions, build-lesson card, class list and stats.',detail:'CRITICAL: no avatar, profile or role-switcher — switching to Mentor strands the user until app data is cleared. Fold its actions into role-aware Home content and delete as a shell.',ev:'home_shell.dart:101-103 · teacher_home_screen.dart:56-65,83-125'},
+ {n:'teacher_dashboard_screen.dart',l:496,f:'merge',badge:'→ ASSESS',c:'var(--amber)',what:'NERDC coverage, "teach this next", at-risk students and term summary.',detail:'All data is static const; six buttons are no-ops; :167 does myClubs.first and crashes for a mentor with zero clubs. Also duplicates topic codes instead of importing the audited curriculum.dart.',ev:'teacher_dashboard_screen.dart:72-162,167,188-193,267-390'},
+ {n:'parent_home_screen.dart',l:818,f:'merge',badge:'→ ME',c:'var(--amber)',what:'A separate 3-tab parent shell: dashboard, MyClubs, Profile.',detail:'Duplicates content already inside ProfileScreen. No call to approveGuardian() anywhere — approval exists only as demo buttons in the orphaned onboarding screen and the chat gate.',ev:'parent_home_screen.dart:21-46,176-263 · home_shell.dart:107-109'},
+ {n:'school_pricing_screen.dart',l:597,f:'orphan',badge:'ORPHANED',c:'var(--muted)',what:'A real interactive ₦25,000/class/year calculator with comparison against an extra teacher.',detail:'Only opened from the orphaned ExploreScreen — effectively unreachable. Its doc comment still says "PER STUDENT PER TERM". Move the trigger to Home and fix the comment.',ev:'explore_screen.dart:12,213 · school_pricing_screen.dart:10-15,238-239'},
+ {n:'explore_screen.dart',l:557,f:'orphan',badge:'ORPHANED',c:'var(--muted)',what:"The plan's Explore tab: interest chips, continue card, recommendation, quick cards.",detail:'Complete implementation but never instantiated in the app — only in a marketing capture test. Fold its three useful cards into Home, then delete.',ev:'explore_screen.dart:16 · test/capture/marketing_capture_test.dart:130'},
+ {n:'mentor_profile_screen.dart',l:186,f:'orphan',badge:'ORPHANED',c:'var(--muted)',what:'A public mentor page with rating, reviews and mentored clubs.',detail:'Zero references anywhere in the project — not even a test. Pure dead code. MentorFeedbackCard it uses is kept and used elsewhere.',ev:'mentor_profile_screen.dart:16-35'},
+ {n:'onboarding_screen.dart',l:1443,f:'orphan',badge:'ORPHANED',c:'var(--muted)',what:'A complete 6-step onboarding + guardian consent flow.',detail:'Never imported by any lib file — only by onboarding_test.dart. main.dart:208 says "No onboarding steps". Yet the plan claims it is wired. Every real user starts age 14, unapproved, so the chat composer is silently locked.',ev:'main.dart:207-209 · splash_screen.dart:10-14 · app_state.dart:34-43'},
+ {n:'kids_portal_screen.dart',l:329,f:'off',badge:'OFF-MISSION',c:'var(--pink)',what:'A "career-driven early childhood education" portal for ages 6–12.',detail:'Wrong audience for a Nigerian secondary-school product; no NERDC codes, term calendar or WAEC/NECO pathway. Duplicates the parent dashboard and carries its own child-data legal CTA. Delete; remove KidsTrack, kidsPitch and the "Kids & Family" rail.',ev:'kids_portal_screen.dart:18-24,236-241 · models/portal.dart:265-283 · data/portals.dart:112-150'},
+ {n:'companies_portal_screen.dart',l:468,f:'off',badge:'OFF-MISSION',c:'var(--pink)',what:'A B2B recruitment/internship portal with sponsor form, talent leaderboard and PDF export.',detail:'Directly violates two hard constraints: "candidates pay to learn" (per-learner pricing) and public ranking by score (the AI grade is a draft; teacher mark is record). A recruiter sales pitch in a child-facing tab. Delete; remove the recruitment legal section.',ev:'companies_portal_screen.dart:17-27,29-79,204,351 · data/portals.dart:15-19,203-218'}
+];
+
+const ISSUES = [
+ {s:'critical',t:'No backend at all',w:'services/backend_gateway.dart:28-33 · main.dart:94 · core/config/app_config.dart:81-89',d:'bootstrap() is a TODO no-op. No supabase_flutter in pubspec.yaml. ClubesRepository has real REST code but zero call sites. Nothing persists beyond SharedPreferences.',f:'Wire BackendGateway → ClubesRepository → screens; add the dependency; hydrate AppState from Supabase.'},
+ {s:'critical',t:'Photo marking is a simulation',w:'screens/mark_work_screen.dart:81-100,144-184,407-426',d:'_capture() never opens a camera or gallery — it advances a stage, waits 1600 ms and hardcodes confidence = 0.91. The camera frame is a decorative Container. "AI read" is a fixed F=ma text and "Fix what it read" is an empty callback. The real WorkCaptureService (image_picker + compression) has zero callers.',f:'Call WorkCaptureService.captureFromCamera/Gallery; then implement transcript-first before any AI mark.'},
+ {s:'critical',t:'Chat AI is canned; guardrails bypassed',w:'screens/chat_screen.dart:110-164 · services/ai_service.dart:238 · services/model_router.dart',d:'Replies are hardcoded strings switched by mode and two keyword checks. GuardrailStack is instantiated only inside AiService, which is used only by the dead ClubesRepository. ModelRouter has zero call sites. The "Teacher can see this" pill writes no ai_uses row.',f:'Route chat through AiService.guardedTurn and log AssistLevel + flags for every turn.'},
+ {s:'critical',t:'Material grounding is not implemented',w:'screens/mentor_ingest_screen.dart:264-307 · services/backend_gateway.dart:62-82 · services/assessment_service.dart:169-186',d:'Ingest drafts are a static list; publish is a delay. LucyGateway.tutorModules() just numbers section titles. Assess generates from a concept string with no material text. The only real AI calls are assessment questions and cover art.',f:'Wire the ingest endpoint, pass extracted material text into every generation prompt, and enforce rule 1 at runtime.'},
+ {s:'critical',t:'Mentor role-switch dead-end',w:'screens/home_shell.dart:101-103 · screens/teacher_home_screen.dart',d:'Switching role to Mentor replaces the shell with TeacherHomeScreen, which contains no profile, avatar or role-switcher. The role persists in prefs, so the user is stranded until they clear app data or reinstall.',f:'Add a role switcher to TeacherHomeScreen, or unify the shells into one role-aware 5-tab app.'},
+ {s:'major',t:'Ten dead buttons',w:'paywall_screen.dart:606 · teacher_home_screen.dart:229 · teacher_dashboard_screen.dart:188-193,267-390 · netflix_home_screen.dart:193-202',d:'Empty onPressed callbacks for Request an invoice, Send a voice tip, Export report, Build a lesson, Assign to class, See all, Send term summary, student rows — plus a Downloads "coming soon" SnackBar.',f:'Implement or remove each; at minimum route them to the real flows that already exist.'},
+ {s:'major',t:'Crash: unguarded .first',w:'screens/teacher_dashboard_screen.dart:167',d:'state.clubById(clubId ?? state.myClubs.first.id) is called with no clubId from teacher_home_screen.dart:322 — throws StateError for a mentor with zero clubs.',f:'Use firstOrNull with a null guard, matching the pattern already used in TeacherHomeScreen.'},
+ {s:'major',t:'Bundled live Gemini API key',w:'core/config/app_config.dart:41-44',d:'A real-looking AIzaSy key is compiled into every APK and web bundle. The file itself admits it should move to a server proxy. With ModelRouter dead, the cost budget is unenforced.',f:'Remove the key from source; proxy through a thin server with usage limits.'},
+ {s:'major',t:'Stale pricing contradictions',w:'services/model_router.dart:370 · paywall_screen.dart:142-160 · school_pricing_screen.dart:10-15',d:'The router still declares ₦150/student/term; paywall shows club price "per term"; the pricing screen doc comment says per-student-per-term. The hard constraint is per class per year.',f:'Update every string and constant to the per-class-per-year model.'},
+ {s:'minor',t:'curriculum.dart is never imported',w:'data/curriculum.dart · screens/teacher_dashboard_screen.dart:72-162',d:'The audited NERDC 2025 data (467 lines, four corrected facts) is imported by no screen. The dashboard hardcodes its own topic codes.',f:'Drive the dashboard from curriculum.dart so the four corrections actually reach the UI.'},
+ {s:'minor',t:'Analyze is not clean',w:'project-wide',d:'57 issues: 56 deprecated_member_use from the Flutter 3.47 Material migration, 1 unnecessary_import at chat_screen.dart:2. AGENTS.md requires "No issues found!".',f:'Migrate to package:material_ui and remove the redundant import.'},
+ {s:'minor',t:'8 golden tests fail',w:'test/capture/marketing_capture_test.dart:57-58',d:'A hardcoded Windows MaterialIcons font path does not exist on this machine, so icons render as fallback glyphs — 0.2–0.8% pixel diffs. Not an app logic failure.',f:'Resolve the font path portably or regenerate the goldens on the CI machine.'}
+];
+
+const FEATURES = [
+ {n:'Imagine labs',s:'7 interactive animated simulations',r:65,m:25,a:10},
+ {n:'Assess + mastery',s:'Real Gemini generation + offline fallback',r:75,m:20,a:5},
+ {n:'Logbook / MasteryEngine',s:'BKT + FSRS, wired through AppState',r:90,m:5,a:5},
+ {n:'TTS / Listen',s:'flutter_tts, en-NG, word-level highlight',r:95,m:0,a:5},
+ {n:'PDF export',s:'Pure-Dart pdf, real file write',r:95,m:0,a:5},
+ {n:'Requests / notifications',s:'Persisted to SharedPreferences',r:85,m:15,a:0},
+ {n:'Crash capture / perf profile',s:'Startup fallback, image-cache caps',r:85,m:10,a:5},
+ {n:'Group chat',s:'Excellent UI, canned AI, UI-only outbox',r:30,m:60,a:10},
+ {n:'Mark work',s:'Correct confirm model, fake pipeline',r:20,m:70,a:10},
+ {n:'Tutor',s:'Template text + hardcoded robot paragraphs',r:10,m:75,a:15},
+ {n:'Teacher dashboard',s:'Static const data, no-op export',r:5,m:85,a:10},
+ {n:'Parent approval',s:'UI gate only, no real approval flow',r:5,m:45,a:50},
+ {n:'Backend / persistence',s:'SQL schemas only; no auth or functions',r:2,m:8,a:90},
+ {n:'Offline library',s:'Downloads button is a SnackBar',r:0,m:20,a:80},
+ {n:'On-device model tier',s:'Declared in router, never executed',r:0,m:10,a:90}
+];
+
+const CONSTRAINTS = [
+ {n:"AI teaches, not answers",st:'fail',x:'GuardrailStack, NoAnswerContract and the ai_uses log exist in code but have zero screen callers. Chat replies and the answer path are hardcoded strings; the "Teacher can see this" pill records nothing.'},
+ {n:"Teacher never types a mark",st:'warn',x:'Structurally enforced — markOfRecord stays null until confirmation — but the AI draft is a fixed [true,true,false,true] and there is no real photo or OCR.'},
+ {n:"Only teacher's mark is record",st:'pass',x:'models.dart:417-422 and AppState.confirmSubmission correctly gate the mark of record; parents and the workspace see only confirmed marks.'},
+ {n:"AI grounded in mentor material",st:'fail',x:'Ingest drafts are static; LucyGateway just numbers section titles; Assess generates from a concept string. No material text reaches any live prompt.'},
+ {n:"Runs on Redmi 13C / bad connection",st:'warn',x:'Strong client discipline (no BackdropFilter, InkRipple, cached decode, short list caches) but no real connectivity plugin, no offline library and no measured perf budget.'},
+ {n:"Price per class per year",st:'warn',x:'school_pricing_screen.dart is correct at ₦25,000/class/year — but it is orphaned, while the paywall and router still say "per term" / ₦150 per student.'},
+ {n:"Group spaces only, no DMs",st:'pass',x:'No DM model, table or UI exists. schema.sql has only club-scoped messages with RLS membership checks.'},
+ {n:"Parent approval under 18",st:'warn',x:'UI gate in chat, but no server enforcement and no real approval in the parent shell — only demo buttons in the orphaned onboarding screen.'}
+];
+
+const BLUEPRINT = [
+ {n:'HOME',i:'⌂',f:'netflix_home_screen.dart',b:'The live discovery home — hero, rails, chips, search, bell, requests CTA. Keep it and fold in Explore\'s three useful cards.',bul:['Fold in interest-chip filtering, "pick up where you left off" and the recommendation card','Move SchoolPricingScreen and StudentAskScreen triggers here','Remove the "Your Clubs" rail — CLUBS owns it','Add role-aware mentor content fromTeacherHomeScreen','Update the comment that says modes are "never reachable from the homepage"'],side:[['Reuse','netflix_home_screen.dart'],['Delete','explore_screen.dart'],['Fold in','3 cards from Explore'],['Keep','search + requests overlays']]},
+ {n:'CLUBS',i:'◉',f:'my_clubs_screen.dart',b:'The student\'s spaces. Already a live tab — small changes only.',bul:['Fix club tap → ClubWorkspaceScreen','Add the promised weekly streak strip from AppState.week','Add a search entry field that pushes SearchScreen','Keep the mentor escalation card'],side:[['Reuse','my_clubs_screen.dart'],['Build','small streak widget'],['Under it','club_detail, workspace, chat'],['Remove','Kids + Companies']]},
+ {n:'IMAGINE',i:'✦',f:'imagine_screen.dart',b:'Promote as-is — it is already a standalone hub with 7 real interactive labs and its own Scaffold.',bul:['Lift into the PageView with no args to show the hub','Add a Logbook entry on lab completion (currently only XP)','Optional strip showing the active club\'s material topic','Keep the cross-link that pushes AssessScreen'],side:[['Reuse','imagine_screen.dart'],['Need','Logbook write'],['Data','imagine_lab_service.dart'],['Effort','low']]},
+ {n:'ASSESS',i:'✓',f:'assess_screen.dart',b:'Promote as-is — a standalone concept picker and 4-phase quiz with the only real client-side AI call in the app.',bul:['Lift into the PageView; all constructor args are optional','Pass materialConcepts from the active club for grounding','Port the Logbook write from lesson_screen.dart','Add a mentor section: Mark work + confirmed marks + dashboard','Keep the offline fallback — critical for bad connections'],side:[['Reuse','assess_screen.dart'],['Need','grounding + Logbook'],['Mentor','mark_work + dashboard'],['Effort','low–medium']]},
+ {n:'ME',i:'☺',f:'profile_screen.dart',b:'Reuse directly. It already holds identity, the role switcher, the parent dashboard, saved clubs and all settings.',bul:['Make it the fifth PageView child','Logbook and Learning Report become pushes from here','Drop the avatar→Profile push in Home (now a duplicate destination)','Trim the recruitment section from LegalScreen','Unify the parent shell into this tab'],side:[['Reuse','profile_screen.dart'],['Under it','logbook + report + legal'],['Merge','parent_home_screen.dart'],['Effort','none for the tab itself']]}
+];
+
+/* ============================================================ RENDER */
+const SC = {tab:'b-tab',keep:'b-keep',merge:'b-merge',orphan:'b-orphan',off:'b-off',delete:'b-off'};
+function renderScreens(q='',f='all'){
+  const list = SCREENS.filter(s=>(f==='all'||s.f===f) && (!q||s.n.toLowerCase().includes(q.toLowerCase())||s.what.toLowerCase().includes(q.toLowerCase())));
+  document.getElementById('countLabel').textContent = list.length+' of '+SCREENS.length+' screens';
+  const g = document.getElementById('screenGrid');
+  g.innerHTML = list.length ? list.map((s,i)=>`<button class="scard" data-i="${SCREENS.indexOf(s)}"><span class="bar" style="background:${s.c}"></span><div class="fn">${s.n}</div><div class="meta"><span class="badge ${SC[s.f]}">${s.badge}</span><span>${s.l} lines</span></div></button>`).join('') : '<div class="empty">No screens match that filter.</div>';
+  g.querySelectorAll('.scard').forEach(b=>b.addEventListener('click',()=>openModal(SCREENS[+b.dataset.i])));
+}
+function openModal(s){
+  document.getElementById('mFile').textContent = 'lib/screens/'+s.n;
+  document.getElementById('mTitle').textContent = s.badge+' · '+s.l+' lines';
+  document.getElementById('mBody').innerHTML = '<strong>'+s.what+'</strong><br><br>'+s.detail;
+  document.getElementById('mEv').textContent = 'EVIDENCE  '+s.ev;
+  document.getElementById('modal').classList.add('on');
+}
+function closeModal(){document.getElementById('modal').classList.remove('on')}
+
+document.getElementById('issueList').innerHTML = ISSUES.map((x,i)=>`<details class="issue" id="iss${i}"><summary><span class="sev ${x.s}">${x.s}</span><span>${x.t}</span><span class="chev">›</span></summary><div class="body"><div class="where">${x.w}</div><p>${x.d}</p><p><strong>Fix:</strong> ${x.f}</p></div></details>`).join('');
+document.querySelectorAll('.issue').forEach(d=>d.addEventListener('toggle',()=>d.classList.toggle('open',d.open)));
+
+document.getElementById('featList').innerHTML = FEATURES.map(f=>`<div class="feat"><div class="name">${f.n}<small>${f.s}</small></div><div class="bar" title="Real ${f.r}% · Mock ${f.m}% · Absent ${f.a}%"><i class="r" style="width:0" data-w="${f.r}"></i><i class="m" style="width:0" data-w="${f.m}"></i><i class="a" style="width:0" data-w="${f.a}"></i></div></div>`).join('');
+
+document.getElementById('conList').innerHTML = CONSTRAINTS.map(c=>`<div class="con ${c.st}"><div class="ico">${c.st==='pass'?'✓':c.st==='warn'?'!':'×'}</div><div><div class="t">${c.n}</div><div class="n">${c.x}</div></div></div>`).join('');
+
+const iconColor = {'HOME':'var(--blue)','CLUBS':'var(--pink)','IMAGINE':'var(--sun)','ASSESS':'var(--mint)','ME':'var(--blue)'};
+document.getElementById('bpTabs').innerHTML = BLUEPRINT.map((b,i)=>`<button class="${i===0?'on':''}" data-b="${i}">${b.n}</button>`).join('');
+document.getElementById('bpPanels').innerHTML = BLUEPRINT.map((b,i)=>`<div class="bp-panel ${i===0?'on':''}" id="bp${i}"><div class="bp-main"><div class="bigicon" style="color:${iconColor[b.n]}">${b.i}</div><h3>${b.n}</h3><span class="src">→ ${b.f}</span><p style="color:var(--muted);font-size:14px">${b.b}</p><ul>${b.bul.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="side-card"><h4>Disposition</h4>${b.side.map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div></div>`).join('');
+
+/* ============================================================ INTERACTIONS */
+// theme
+const root=document.documentElement;
+try{if(localStorage.getItem('clubes-theme'))root.dataset.theme=localStorage.getItem('clubes-theme')}catch(e){}
+document.getElementById('themeBtn').addEventListener('click',()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('clubes-theme',t)}catch(e){}});
+// screen search + filters
+document.getElementById('q').addEventListener('input',e=>renderScreens(e.target.value,document.querySelector('.fbtn.on').dataset.f));
+document.querySelectorAll('.fbtn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.fbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderScreens(document.getElementById('q').value,b.dataset.f)}));
+// modal
+document.getElementById('modalX').addEventListener('click',closeModal);
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+// app switch
+document.querySelectorAll('#appSwitch button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#appSwitch button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));document.getElementById('p-'+b.dataset.p).classList.add('on')}));
+// blueprint tabs
+document.querySelectorAll('#bpTabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#bpTabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.bp-panel').forEach(p=>p.classList.remove('on'));document.getElementById('bp'+b.dataset.b).classList.add('on');setBars()}));
+// reveal on scroll
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});
+document.querySelectorAll('.sec-head,.card,.stat,.con,.step').forEach(el=>{el.classList.add('reveal');io.observe(el)});
+// counters
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target,end=+el.dataset.count,suf=el.dataset.suffix||'';let n=0;const t=setInterval(()=>{n+=Math.max(1,Math.ceil(end/28));if(n>=end){n=end;clearInterval(t)}el.textContent=n+suf},18);cio.unobserve(el)}),{threshold:.5});
+document.querySelectorAll('[data-count]').forEach(el=>cio.observe(el));
+// feature bars
+const bio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll('i').forEach(i=>i.style.width=i.dataset.w+'%');bio.unobserve(e.target)}}),{threshold:.3});
+function setBars(){document.querySelectorAll('.bp-panel.on .bar').forEach(b=>b.querySelectorAll('i').forEach(i=>i.style.width=i.dataset.w+'%'))}
+document.querySelectorAll('#featList .feat').forEach(el=>bio.observe(el));
+// scroll spy
+const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){document.querySelectorAll('#navlinks a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-25% 0px -70% 0px'});
+document.querySelectorAll('main section').forEach(s=>sio.observe(s));
+
+renderScreens();
+</script>
+</body>
+</html>

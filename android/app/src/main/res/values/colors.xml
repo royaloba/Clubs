@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch surface. Matches C.night in the Flutter theme so the
+         native splash hands over to the animated logo without a flash. -->
+    <color name="launch_bg">#08080E</color>
+</resources>

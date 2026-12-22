@@ -1,0 +1,1561 @@
+================================================================================
+CLUBES — RESEARCH ROUND 2, CONSOLIDATED
+================================================================================
+A school-first AI learning app for Nigerian secondary schools.
+Compiled: 23 October 2026.
+Sources: research/r2-01 through r2-12 (12 files, ~250 KB, every claim linked).
+This file is the synthesis. The detailed files remain the evidence base.
+
+How to read this:
+  Part 0  Executive summary and the 12 decisions
+  Part 1  The product in one page
+  Part 2  Competitor teardown
+  Part 3  What users complain about, and the fix
+  Part 4  Nigeria 2026 fact base
+  Part 5  The UI/UX system
+  Part 6  Adaptive learning and age design
+  Part 7  AI stack, OCR, TTS and cost
+  Part 8  Safety, privacy and compliance
+  Part 9  Monetization and payments
+  Part 10 Growth, onboarding and retention
+  Part 11 Flutter performance and offline
+  Part 12 The Nigerian curriculum and the school
+  Part 13 Build plan v2 and current state
+  Part 14 Acceptance tests
+  Part 15 Source index
+
+
+================================================================================
+PART 0 — EXECUTIVE SUMMARY
+================================================================================
+
+The AI tutor is free. ChatGPT Study Mode, Gemini Guided Learning and Claude's
+learning mode all run Socratic questioning at $0. What is unowned is the layer
+a school needs: the mentor's own material turned into a lesson, a small group
+working through it, an NERDC scheme, and a teacher-signed record of the work.
+
+Clubes is not "an AI tutor for Nigeria". It is the only AI lesson a mentor can
+put their name on. Every global product stops at the individual learner;
+Clubes starts at the mentor and ends at the signed Logbook. That is a
+different product, not a cheaper clone.
+
+Twelve decisions follow from the research. They are not slogans; each one has
+a screen, a table or a test behind it.
+
+ 1. THE RECORD IS THE PRODUCT.
+    A streak, a gem count or a video view is not evidence. One named artefact
+    per cycle, verified by the mentor, in the Logbook. If a feature does not
+    produce or support an artefact, it is decoration.
+
+ 2. THE MENTOR IS THE DISTRIBUTION UNIT.
+    A teacher already has the roster, the room and the trust. No open
+    marketplace, no cold-start liquidity problem, no PayPal payout problem.
+    Supply is teachers the school already employs, invited by the proprietor.
+
+ 3. THE AI MUST TEACH, NOT ANSWER.
+    Guide by default, attempt gate, hint ladder. A student can still request
+    the answer; that path works, is recorded and is visible to the mentor.
+    Banning it just moves the student to another app.
+
+ 4. ONLY THE TEACHER'S MARK IS THE MARK OF RECORD.
+    The AI drafts the mark and the feedback; the teacher confirms. QWK 0.72
+    for one AI vs 0.91 for two teachers: the confirm screen is the product,
+    not a compliance step.
+
+ 5. GROUND EVERY CLAIM IN THE MENTOR'S FILE.
+    A general model hallucinates about a Nigerian syllabus. The AI sees the
+    uploaded file, the current item, the attempt history and the scheme. If
+    the source is silent, it says so.
+
+ 6. AGE IS A PRIOR, NOT A GATE.
+    Four bands (10–12, 13–15, 16–18, adult) change session length, text
+    level, target success and how much chrome the UI carries. A 10-year-old
+    reading at B1 gets B1 text; a struggling 15-year-old never gets "baby"
+    content.
+
+ 7. THE DEVICE IS A REDMI 13C ON A BAD CONNECTION.
+    720p, Helio G85, 4 GB RAM, Mali-G52. No BackdropFilter, no InkSparkle,
+    images decoded at display size, a 40 MB lesson budget, offline-first.
+
+ 8. THE PRICE IS PER CLASS PER YEAR, NEVER PER STUDENT PER TERM.
+    ₦25,000 per class per year is about ₦625 per child and 0.2% of a
+    mid-market school's fees. A per-pupil levy on the fee bill turns the
+    school into the collector and the parent into the payer.
+
+ 9. NO STUDENT DMs. EVER.
+    Group chat only, mentor as admin, parent can read the club chat, every
+    message reportable. Under-18s need verifiable guardian consent before
+    they can post; they can explore while consent is pending.
+
+10. DARK IS THE BRAND DEFAULT; LIGHT IS A FIRST-CLASS EQUAL.
+    The landing page is dark-first. Both themes must stay legible; pink and
+    sun are fills, never text on a light background.
+
+11. THE CALENDAR AND THE CA WEIGHT ARE PER SCHOOL.
+    There is no national 13-week term template. Revision and exam weeks are
+    derived from the school's own scheme. WAEC is 30/70; NECO's weight is
+    deliberately null until the school sets it.
+
+12. THE AI COST MUST FIT THE FEE.
+    Target stack: ₦10.65 per student per term, ₦44.68 quality-first. The
+    "default Gemini + Haiku" stack at ₦278.81 per student per term does not
+    fit the ₦333 revenue line. Routing is a product constraint, not an
+    optimisation.
+
+
+================================================================================
+PART 1 — THE PRODUCT IN ONE PAGE
+================================================================================
+
+A mentor opens Clubes and drops in the material they already have: a slide
+deck, a PDF, a voice note, a video, or plain notes. In about two minutes the
+AI has drafted a Tutor lesson, an Imagine simulation and an Assess question
+bank from it. The mentor reviews each item — accept, tweak, reject — and
+publishes the accepted set to the club in one tap.
+
+Students see that as a group chat that feels like the WhatsApp group they
+already use, with their mentor in it. They work through the three modes, ask
+the AI anything, and every finished piece of work lands in their Logbook,
+signed by the mentor.
+
+At the end of the week the mentor photographs the exercise book. The AI reads
+the handwriting, drafts the mark and the feedback against the rubric, and the
+mentor confirms it. Nothing reaches the student until the mentor taps Save.
+
+The head teacher opens one screen and sees coverage against the NERDC scheme,
+who is behind, and the class averages — and can send a term summary without
+asking anyone to write a paragraph.
+
+THE THREE NON-NEGOTIABLES
+  1. The mentor never types a mark and never writes a lesson from scratch.
+  2. The student cannot use the AI as an answer machine without it showing.
+  3. It runs on a Redmi 13C, on a bad connection, and costs a school less
+     than it costs to print one set of exercise books.
+
+THE FOUR PEOPLE
+  Student  10+, in a club, learning, asking, building a Logbook.
+  Mentor   Marks, answers, builds lessons, sees who is stuck.
+  School   Buys per class per year, reads coverage and term reports.
+  Parent   Approves accounts under 18, sees the Logbook, pays.
+
+THE CORE LOOP
+  Material -> AI draft -> mentor review -> club chat -> Tutor/Imagine/Assess
+  -> artefact -> mentor verification -> Logbook -> parent/school sees it.
+
+THE THREE MODES
+  TUTOR    A scroll of short sections, one check per concept, a speaker
+           button on every section. The AI teaches the step, then asks.
+  IMAGINE  A manipulable canvas with one "what happens if..." prompt. The
+           analogy has a name and a goal; it ends with "what did you notice?"
+  ASSESS   One question per screen, three options where possible, a
+           persistent "Ask for a hint" that is recorded and visible.
+
+WHAT IS DELIBERATELY ABSENT
+  No student DMs. No global leaderboard. No hearts or energy. No child-facing
+  upsell. No autoplay video. No AI detector. No public child profile. No
+  "AI friend" persona. No per-student price on the parent's fee bill.
+
+
+================================================================================
+PART 2 — COMPETITOR TEARDOWN
+================================================================================
+
+2.1 THE SHORT ANSWER
+The tutor is free; context is the moat. Koji sees the problem, Khanmigo sees
+the attempt, SchoolAI sees the live room. None of them sees the mentor's file,
+the school's scheme and the exercise book. That is the gap.
+
+2.2 PRICE SNAPSHOT (22 OCTOBER 2026, USD UNLESS MARKED)
+  Brilliant / Koji   Nigeria ₦11,000/mo individual; ₦22,000/mo family (6)
+  Duolingo           Super $12.99/mo or $84/yr; Max $29.99/mo or $168/yr
+  Khanmigo           $4/mo or $44/yr; free for teachers
+  Synthesis          $45/mo or $29/mo annual; family $70/mo or $33.33/mo
+  Ello               $14.99/mo after trial (US)
+  Speak              Premium $17.99/mo or $83.99/yr
+  Gauth              Free 11 questions/day; Plus $11.99/mo
+  Photomath          Free basic; $9.99/mo or $69.99/yr
+  Brainly            Free ad-supported; Plus $24–39/yr
+  Quizlet            Free; Plus $7.99/mo or $35.99/yr
+  Kahoot             Free 40 players; paid from $3/mo annual
+  Prodigy            Free; $9.95–19.95/mo
+  MagicSchool        Free; Plus $12.99/mo or ~$8.33/mo annual
+  ChatGPT Study Mode Free
+  Gemini Guided      Free
+  Claude learning    Institutional quote
+
+2.3 THE FIVE LANES
+  Lane 1 Consumer subscription: the habit is the product.
+         Brilliant, Duolingo, Synthesis, Ello, Speak.
+         Steal: Koji sees the item and speaks first; streak with freeze.
+         Refuse: a streak that exists only to protect itself.
+  Lane 2 School practice: distribution through the teacher.
+         Khanmigo, Quizlet, Kahoot, Wayground, Gimkit, Prodigy.
+         Steal: the attempt gate and mistake replay.
+         Refuse: points for clicks.
+  Lane 3 Answer engines: speed without a record.
+         Socratic, Gauth, Photomath, Brainly.
+         Steal: the camera as the input.
+         Refuse: the answer-first contract.
+  Lane 4 Teacher AI: time saved before the lesson, nothing after.
+         Curipod, MagicSchool, SchoolAI, Gemini for Education.
+         Steal: Mission Control, a live feed of attempts and flags.
+         Refuse: generate-and-walk-away; a deck is not a lesson.
+  Lane 5 Free study modes: Socratic tutoring at $0.
+         ChatGPT Study Mode, Gemini Guided Learning, Claude.
+         Steal: Socratic questioning is table stakes.
+         Refuse: a generic chat wrapper; if the only difference is the
+         bubble colour, there is no business.
+
+2.4 TWELVE MECHANICS TO STEAL
+  1  Tutor sees the item and speaks first (Koji) — bubble opens with
+     "I notice...", highlights the step, reads aloud.
+  2  Attempt gate (Khanmigo) — answer box locked until an attempt.
+  3  Mistake replay (Khanmigo) — broken step beside a repaired step.
+  4  Micro-assessment before advancing (Synthesis) — one check per concept.
+  5  Streak with freeze and repair (Duolingo) — weekly, two passes per term.
+  6  Club-scoped league (Duolingo) — effort-weighted, no global rank.
+  7  Character roleplay (Duolingo Max) — Imagine names the analogy.
+  8  Live club game (Kahoot) — mentor launches ten questions, then debrief.
+  9  File-to-quiz (Kahoot, Gimkit) — PDF to draft items with accept/edit.
+ 10  Mission Control (SchoolAI) — live attempt feed, flags, one-tap nudge.
+ 11  Progress map (Khan Gems) — skill tree plus next-best-action.
+ 12  Spaced revision deck (Quizlet) — auto-deck from wrong answers.
+
+2.5 SIX ANTI-PATTERNS
+  Answer-first photo solving   removes thinking; cannot tell checking from
+                               copying. Do: attempt gate, then coach.
+  Hearts/energy mid-lesson     a child locked out learns the app is a toll
+                               booth. Do: unlimited within a lesson.
+  Global leaderboards          reward the fast, shame the struggling. Do:
+                               club-scoped, effort-weighted.
+  Child-facing upsell          turns the child into a salesperson. Do:
+                               parent or school pays.
+  Generic ungrounded chat      hallucinates the syllabus. Do: grounded
+                               badge, refuse when the source is silent.
+  Engagement as learning       points for clicks measure clicks. Do:
+                               mastery plus verified Logbook work.
+
+2.6 WHERE CLUBES DIFFERS
+  Who leads       Market: self-serve chat or a generated deck.
+                  Clubes: mentor sets material, cadence and standard.
+  What AI knows   Market: open web or a US library.
+                  Clubes: mentor's file, current item, attempt history,
+                  NERDC scheme.
+  Accountability  Market: the student alone.
+                  Clubes: named mentor in a group chat; no student DMs.
+  Output          Market: a streak, a score, a screenshot.
+                  Clubes: verified Logbook entry with evidence and signature.
+  Device          Market: broadband, audio, desktop.
+                  Clubes: cached lessons, compressed images, TTS on demand.
+  Price           Market: per seat per month.
+                  Clubes: per class per year, with a per-student view only
+                  for comparison.
+
+2.7 CLUB MARKETPLACES
+  Outschool charges 30% because it owns the parent's search. Clubes does not
+  need search; the school has the roster. Peer effects beat tutoring effects.
+  Silence is normal: 27.4% median participation over 90 days in paid
+  communities. Mentor load is the binding constraint: 2–3 mentees at 30
+  min/week is sustainable; a 20-student club is not. Parents pay
+  ₦15,000–30,000 a term for a club; schools pay ₦100,000–300,000 a year for
+  software. The school is the payer; the parent is the veto.
+
+  Build: a staffed roster, TRCN as the trust badge, naira payouts via
+  Paystack/Flutterwave, a hard class-size band of 12–20 with a merge rule,
+  a named deliverable per cycle, a ten-second register, a quiet-members list,
+  a no-show policy with re-entry, a cap of two clubs per teacher per term,
+  a termly catalogue scoped to one school, a school credit ledger, and the
+  AI mark as a draft until the teacher confirms.
+
+
+================================================================================
+PART 3 — WHAT USERS COMPLAIN ABOUT, AND THE FIX
+================================================================================
+
+Qualitative synthesis of public reviews and threads, 2023–October 2026. Not a
+representative survey; the patterns are what recur across products.
+
+  #  COMPLAINT                         CAUSE                      CLUBES FIX
+  1  "Lost my 400-day streak"          Loss aversion is the loop  Weekly streak; 2 auto passes;
+                                                                   repair with revision
+  2  "Ran out of hearts mid-lesson"    Lesson gated to sell gems  Never gate mid-lesson;
+                                                                   school/parent pays
+  3  "Leaderboard makes me feel dumb"  Global rank rewards speed  No global board; club-scoped,
+                                                                   effort-weighted
+  4  "Same sentences again"            Fixed catalogue            FSRS from own wrong answers
+  5  "I can tap but can't say it"      Speaking is expensive      Speaker on every section;
+                                                                   short answer + rubric
+  6  "The AI just gives the answer"    Answer-first is fastest    AssistLevel; attempt gate;
+                                                                   direct path logged
+  7  "The AI is confident and wrong"   No grounding               Grounded-only; source chip;
+                                                                   refuse when silent
+  8  "20 seconds to start typing"      No streaming               SSE; 8s/15s timeouts; cached
+                                                                   lesson fallback
+  9  "Paid for a year, forgot to cancel" Buried cancel path        Renewal date on paywall;
+                                                                   cancel in two taps
+ 10  "Class cancelled, refund took weeks" Marketplace support      School is counterparty;
+                                                                   credit ledger
+ 11  "Just a video call"               Access sold, not artefact  One named artefact per cycle
+ 12  "Course was from 2019"            Marketplace incentives     Mentor uploads current file;
+                                                                   last-updated date
+ 13  "Can't tell if my child did anything" Minutes, not work      Parent sees the artefact and
+                                                                   one question to ask
+ 14  "Ate 300 MB of data"              Video-first, autoplay      40 MB budget; naira cost
+                                                                   before download
+ 15  "Doesn't work on a bad network"   Every screen assumes OK    Four-state contract; outbox
+ 16  "Charged my card in dollars"      USD, card-only             Naira; invoice/transfer;
+                                                                   parent link with USSD
+ 17  "JSS app, SS2 scheme"             Generic global content     NERDC codes; per-school
+                                                                   scheme
+ 18  "A stranger messaged my daughter" DMs are the default        No student DMs; group only;
+                                                                   mentor admin
+ 19  "Asks for contacts and location"  Growth owns permissions    Ask in context; no contacts,
+                                                                   no location
+ 20  "30 questions before value"       Funnel optimised for data  Five questions; recommendation
+                                                                   + first win
+ 21  "Notifications never stop"        Every event is a push      Mentor replies immediate;
+                                                                   peers daily digest
+ 22  "AI made the teacher's job harder" Generic output             Grounded draft; accept/edit/
+                                                                   reject per item
+
+THE FIVE FAILURE MODES
+  3.1 Punishment loops. The app takes something away: streak freeze, heart
+      refill, league demotion. The cost of returning must be zero. A missed
+      week produces a smaller next step, not a debt.
+  3.2 Time-wasting. Re-teaching known material, slow AI, unskippable video.
+      Fix placement and pacing, not more content.
+  3.3 The record gap. Every consumer app sells a feeling. None can show a
+      parent the essay with the teacher's mark. The Logbook is the product.
+  3.4 The context gap. Global products cannot see the scheme on the desk.
+      The moat is the mentor's file, the school's calendar and the attempt
+      history.
+  3.5 The safety gap. One headline about a stranger DM loses a school.
+      Group-only chat, named mentor, no public profile, report/block, crisis
+      off-ramp are table stakes.
+
+WHAT NOT TO COPY
+  Hearts/energy, global leaderboards, child-facing upsell, answer-first photo
+  solving, attendance certificates, generic AI chat, daily streak with paid
+  freeze.
+
+THE ONE-LINE BRIEF
+  Do not build a habit machine. Build the record a parent and a teacher will
+  defend, and make the week's work small enough that a bad week does not
+  break it.
+
+
+================================================================================
+PART 4 — NIGERIA 2026 FACT BASE
+================================================================================
+
+4.1 THE NUMBERS THAT CHANGE PRODUCT DECISIONS
+  Android 11+ share of mobile traffic      84.5% (Sep 2026)
+  2G share of active subscriptions         36.05% (Aug 2026)
+  4G share of subscriptions                54.77% (Aug 2026)
+  Transsion share (Tecno+Infinix+itel)     42.16% (Sep 2026)
+  Median mobile download                   44.96 Mbps (Aug 2025)
+  Cost of a 40 MB session                  ₦18–30 (Oct 2026)
+  Cost of a 100 MB session                 ₦44–75
+  Out-of-bundle rate (Airtel)              ₦4.60/MB
+  Student data spend, 1 GB/month           ₦400–750
+  Paystack fee on ₦5,000                   ₦175 (3.5%)
+  Google Play fee on ₦5,000                ₦750 (15%)
+  Play payment methods in Nigeria          card only
+  National minimum wage                    ₦70,000/month (2024 Act)
+  Entry private-school teacher pay         ₦25,000–60,000/month (press)
+  Mid-market private school fee            ₦80,000–100,000/term
+  Age of digital consent                   18 (NDPA 2023)
+  NDPC registration trigger                200+ data subjects / 6 months
+  NDPC ordinary-tier fee                   ₦10,000 (GAID 2025)
+  Zero-rated education data                100 MB/day (from 1 Oct 2026)
+  Household electricity                    6.6 h/day (Oct 2024)
+  Adults with bank/mobile-money            63% (2025)
+  Card penetration                         unverified — do not assume
+
+4.2 DEVICES AND NETWORKS
+  The NCC's August 2026 statistics: 197,416,694 active subscriptions,
+  teledensity 91.07%, 158,066,217 GSM internet subscriptions. Generation mix:
+  2G 36.05%, 3G 4.27%, 4G 54.77%, 5G 4.92%. The 2G number includes feature
+  phones, POS terminals and IoT, but it also means a large minority cannot
+  load a modern app. SMS/USSD is a channel for a third of the SIMs, not a
+  fallback.
+
+  Vendor traffic (Sep 2026): Tecno 20.47%, Samsung 17.2%, Infinix 16.89%,
+  Apple 15.67%, Xiaomi 12.89%, itel 4.8%. Transsion totals 42.16%. Design
+  against Helio G85 / Mali-G52 at 720x1600, not Snapdragon.
+
+4.3 DATA COST
+  A 40 MB lesson costs ₦18–30 on a bundle and ₦184 out-of-bundle. One lesson
+  must fit in 40 MB. A whole term of text fits in 100 MB, so under ₦75. No
+  autoplay. Show the naira cost before a download. The zero-rated education
+  data window (100 MB/day from 1 Oct 2026) is the largest distribution lever
+  available; it is a relationship task with NCC/ALTON, not an engineering one.
+
+4.4 PAYMENTS
+  Paystack charges about 3.5% on ₦5,000; Google Play charges 15%. Play is
+  4.3x Paystack at ₦5,000 and 7.9x at ₦25,000. Play's Nigerian checkout is
+  card-only, which excludes every parent who pays by transfer or USSD. 63% of
+  adults have a bank/mobile-money account; 37% cannot pay digitally at all.
+  Invoice and cash matter. Do not put a price and a "pay here" button in the
+  Android app where Play steering rules apply; use a web/parent link.
+
+4.5 WHAT HOUSEHOLDS AND SCHOOLS CAN PAY
+  uLesson is the reference for "an app that teaches my child". A parent
+  subscription at ₦14,900/year is 60% of uLesson and 78% of Spotify's annual
+  price. A school licence at ₦25,000/class/year is ₦625/student/year at 40
+  students, about 0.2% of a mid-market school's fees. At a low-cost school it
+  is nearer 6%. The per-student equivalent is the sales tool, not the invoice.
+
+4.6 REGULATION
+  NDPA 2023: age of digital consent 18; parental consent for a child's data;
+  NDPC registration for controllers of major importance (200+ data subjects
+  in 6 months); DPO; 72-hour breach notice; data-subject rights; cross-border
+  transfer rules. The ordinary-tier fee is ₦10,000; the paperwork is the cost.
+  Every user is under 18, so parental consent is the default path.
+
+4.7 CONNECTION BEHAVIOUR
+  People share phones, switch accounts, lose power mid-session, and buy data
+  in small bundles. Offline-first is a power feature, not just a data feature.
+  A session must survive the phone dying mid-quiz. Account switching must not
+  leak one student's work to another.
+
+4.8 TEN IMPLICATIONS
+  1  Sell to the school, bill by invoice, collect by transfer.
+  2  Keep ₦25,000 per class per year and invoice termly.
+  3  Treat 40 MB as the unit of a lesson.
+  4  Get onto the NCC/ALTON zero-rated list before the pilot scales.
+  5  Build the SMS/USSD spine in v1.
+  6  One APK under 20 MB per ABI, tested on Helio G85 / 4 GB.
+  7  Target Android 11+, degrade to 9–10.
+  8  Make the teacher's data cost zero.
+  9  Register with the NDPC and paper the consent flow before the first school.
+ 10  Design for 6.6 hours of power and a shared phone.
+
+
+================================================================================
+PART 5 — THE UI/UX SYSTEM
+================================================================================
+
+5.1 WHERE THE BRAND COMES FROM
+The live landing page (clubswaitlist.netlify.app) is the source of truth:
+  Headline   "Join a club. Make something real."
+  Tagline    "Extracurriculars on a global level."
+  Subline    "Small groups. Real mentors. A verified record of your work."
+  Products   "Clubs Tutor" (mentor-priced) and "Clubs Intern" ($50/year).
+  Logo       three overlapping circles, centers (11,15), (19,15), (27,15),
+             radius 11 in a 38x30 viewBox; lowercase "clubs" wordmark.
+  Type       Bricolage Grotesque 700/800 display, Figtree 400–700 text.
+  Palette    blue #3B3BF5, pink #FF6FA5, sun #FFCF33, mint #5FDDB0,
+             ink #15152E, paper #F6F7FF.
+  Dark       bg #0E0F1F, surface #191A33, line #2D2F52, fg #EEF0FF,
+             muted #A9ABCB.
+
+The app is dark-first because the landing page is dark-first. Light is a
+first-class equal: every screen is checked in both.
+
+5.2 SHAPE AND MOTION
+  The "leaf" radius: one corner at r x 0.25, the other three at r. It is the
+  signature shape; do not invent a second radius language.
+  Easing: cubic-bezier(.2,.8,.2,1). Fast 150 ms, base 240 ms, slow 420 ms,
+  celebration 700 ms. Cap ordinary motion at 240 ms; reserve 420/700 for a
+  celebrate banner.
+  No BackdropFilter. No InkSparkle. InkRipple only. No shadows; 1 px line.
+  No spinners: layout-true skeletons with one shared controller.
+
+5.3 DENSITY, NOT "ONE UI FOR EVERYONE"
+  A 10-year-old and a 40-year-old should not get the same target size.
+  Density is a per-band setting, not a per-screen hack.
+
+  Band        Target   Type     Chrome        Session   Read aloud
+  10–12       56 dp    +8%      low, 1 CTA    12 min    on by default
+  13–15       48 dp    base     medium        20 min    optional
+  16–18       48 dp    base     medium        25 min    optional
+  Adult       44 dp    base     high          30 min    optional
+
+  One column below 600 dp. The two-column club grid at 360 dp produces 164 dp
+  cards with truncated titles; it is not a density win, it is a legibility
+  loss. Use a horizontal rail for "continue" and a single column for the list.
+
+5.4 CONTRAST AND TYPE
+  Pink (#FF6FA5) and sun (#FFCF33) fail AA as text on a light background
+  (2.6:1 and 1.5:1). They are fills and accents, never body text. On dark,
+  use the tint-deep text pairs.
+  Add a Noto Sans fallback for Yoruba diacritics (ọ ẹ ṣ ʼ) and for the naira
+  sign where the bundled font lacks it.
+  Do not clamp text scale to make a layout fit. Reflow at 2.0; fix the layout.
+  (The current `main.dart` clamp is a temporary guard; the target is a
+  reflowing layout, then remove the clamp.)
+
+5.5 THE TWELVE COMPONENTS
+  1  LeafCard — surface, leaf(24), 1 px line, no shadow.
+  2  ClubCard — tone tile, title (2 lines), meta, MeterBar.
+  3  LessonTile — ModeChip, title, duration.
+  4  ModeChip — 28 dp pill, toneTint fill, toneTintDeep text, icon + word.
+  5  Avatar — 40 dp, initials, tone hashed from user id.
+  6  MeterBar — 6 dp, 999 radius, tone on chip.
+  7  SectionHeader — eyebrow, h3, "See all".
+  8  Skeleton / ClubCardSkeleton — layout-true, opacity-pulsed, no gradient.
+  9  EmptyState — 96 dp leaf art, one sentence, one button.
+ 10  OfflineStrip — 32 dp, sunTint, clock, "Saved — will send".
+ 11  ChatBubble / RichBubble — WhatsApp geometry, one CTA max.
+ 12  BottomBar — 5 destinations, 56 dp, dot badge above 9.
+
+5.6 SCREENS
+  EXPLORE
+    Hi, Ada + bell + avatar; SS1 · school; search; "Continue" resume card;
+    "Your clubs" list; interest chips; recommended club card with "why".
+    One column. The recommendation card is the first thing a new student
+    sees after onboarding.
+
+  LESSON
+    Header: back, subject code + mode, speaker, overflow.
+    Progress: MeterBar, "3 of 5", no timer.
+    Body: Tutor scroll / Imagine canvas / Assess question.
+    Footer: one primary ("Got it"), one secondary ("I'm stuck").
+    Speaker button on every Tutor section and Assess question.
+
+  LOGBOOK
+    Header, term, filter chips; "This week"; entries with subject code,
+    title, teacher's mark, comment, date, verified/draft state.
+    Verified = mint dot + teacher's mark. Draft = sun clock + "draft".
+    Never colour alone.
+
+  PAYWALL
+    Tone art, "Your class, all term", three benefits, "₦— per class / year",
+    "Billed to the school", "Ask your school", "Already have a code?".
+    Never "per student". Never a child-facing card form.
+
+  CHAT
+    WhatsApp geometry: mentor name + role, group avatar, date pills, bubbles,
+    rich lesson bubble with one CTA, composer with attach + send.
+    Mentor is admin; no DM route; report on long-press; parent can read.
+    Asymmetric read receipts: mentor sees; student does not.
+
+  ONBOARDING
+    Role door -> age gate -> interests -> goal -> confidence ->
+    recommendation -> guardian step (under 18) -> home.
+    Five questions max before the first win. One question per screen.
+    The answer is reflected back ("we'll start you at Builder").
+
+5.7 TEN UI CHANGES, RANKED
+  1  Ship OfflineStrip and the four-state contract.
+  2  Pink and sun as fills, never text on light.
+  3  Replace every spinner with a layout-true skeleton.
+  4  Add the Density enum (56 dp, +8% type for 10–12).
+  5  Speaker button on every Tutor section and Assess question.
+  6  Make the chat's rich bubble the primary lesson entry point.
+  7  Asymmetric read receipts (mentor sees; student does not).
+  8  Cap motion at 240 ms; 420/700 only for celebration.
+  9  Add a Noto fontFamilyFallback for Yoruba diacritics.
+ 10  Kill the two-column club grid below 600 dp.
+
+5.8 WHAT THE NIGERIAN USER ALREADY KNOWS
+  WhatsApp is the grammar: green-tinted outgoing bubbles, reply, forward,
+  long-press, group avatar, "online" only when it matters. Opera Mini taught
+  data saving. Naira prices are read as "₦15k", not "NGN 15,000.00".
+  A "Bestseller" tag and a star rating are understood from Udemy. The app
+  should feel like these, not like a US MOOC.
+
+
+================================================================================
+PART 6 — ADAPTIVE LEARNING AND AGE DESIGN
+================================================================================
+
+6.1 ONE STATE, THREE PROJECTIONS
+  BKT answers "does this student know it?" — a probability, not a badge.
+  The rung answers "what should we ask next?" — complexity rises one element
+  at a time: recognise -> recall -> apply -> transfer -> diagnose -> design.
+  FSRS answers "when should we ask again?" — a due date, capped at the end of
+  the school term so a review never lands in the holiday.
+
+  If a feature cannot be expressed as an update to p_mastery, an Elo b, or a
+  review due_at, it is decoration.
+
+6.2 BKT-LITE
+  P(L0) is the prior for the band. After an item:
+    P(Ln | correct)   = P(Ln)(1-s) / [P(Ln)(1-s) + (1-P(Ln))g]
+    P(Ln | incorrect) = P(Ln)s / [P(Ln)s + (1-P(Ln))(1-g)]
+  then add the learning rate t:
+    P(Ln+1) = P(Ln | obs) + (1 - P(Ln | obs))t
+  Priors: kid 0.25, teen 0.30, senior 0.35, adult 0.40. Guess g = 1/3 for a
+  3-option MCQ, 0.25 for 4-option, 0 for constructed response. Slip s = 0.10.
+  A lucky 3-option guess moves mastery less than a constructed response.
+
+6.3 ELO FOR ITEM SELECTION
+  Each item has a difficulty b; each student has an ability theta per concept.
+  Expected success p = 1 / (1 + 10^((b - theta)/400)).
+  After a response: theta' = theta + K(S - p), K = 32 for a new student, 16
+  after 30 attempts. Item b moves in the opposite direction, K = 8.
+  Elo is cheap, online and robust; IRT is fitted offline once an item has 200+
+  responses. DKT is deferred until 100k+ attempts; it is not worth the data
+  or the inference cost at pilot scale.
+
+6.4 THE MASTERY STATE MACHINE
+  unseen -> introduced -> practising -> nearly -> mastered -> review_due
+  -> lapsed
+  Advance: p_mastery >= 0.85 and at least 3 correct at the current rung.
+  Step down: 2 wrong in a row -> one rung down, flag help.
+  Escalate: 3 wrong in a row -> ask the mentor to switch representation.
+  Bottom-out hint (hint level 3) returns the prior state with attempts + 1;
+  it must not move mastery.
+  Review: FSRS due date; a lapse drops to practising, not to unseen.
+
+6.5 ZONE OF PROXIMAL DEVELOPMENT
+  Target success 75–85%. Below 70% the student is floundering; above 90% the
+  item is not teaching. The ladder has six rungs:
+    0 recognise (which one is it?)
+    1 recall (what is the rule?)
+    2 apply (use it on a new number)
+    3 transfer (use it in a new context)
+    4 diagnose (find the error)
+    5 design (make your own)
+  A band enters at a start rung and has a ceiling. Difficulty rises by adding
+  one element, not by adding more words.
+
+6.6 AGE BANDS
+  Band      Age     Session  Items/concept  Target  Correct to advance
+  10–12     10–12   12 min   4              0.85    4
+  13–15     13–15   20 min   6              0.80    3
+  16–18     16–18   25 min   7              0.75    3
+  Adult     19+     30 min   8              0.70    3
+
+  Text contract: kid max 12 words/sentence, 3 new words per 100, CEFR A2,
+  read aloud by default; teen 18 words, 5 new, B1; senior 22 words, 6 new,
+  B2; adult 24 words, 7 new, B2. The linter blocks publish on a fail and
+  shows the teacher the diff.
+
+6.7 SPACED REPETITION
+  FSRS power curve: R(t) = (1 + t/(9S))^-1, where S is stability in days.
+  A review card stores difficulty, stability, due_at, last_review, reps,
+  lapses, state. Cap intervals at the term horizon; no new cards in the last
+  10 days. Child-light mode: 3–5 cards/day, never a backlog guilt screen.
+  SM-2 is the fallback if FSRS fitting is unavailable.
+
+6.8 READING AND LANGUAGE
+  CEFR A2–B2, Lexile 400–1200L, 95–98% vocabulary coverage, short sentences,
+  one clause per line where possible, dual coding (a diagram beside the
+  words), worked examples first for novices, faded guidance as mastery rises.
+  English is the medium of instruction; Nigerian English is the voice. No
+  Pidgin tutor mode; a hint may code-switch if the mentor allows it.
+
+6.9 IMAGINE: SIMULATIONS ON A MALI-G52
+  PhET and predict-observe-explain are the evidence base. 2D first; no 3D, no
+  particle systems, no shaders. Ten widgets cover most specs:
+  slider, toggle, stepper, drag token, balance beam, circuit, graph, timeline,
+  map, free-draw. A JSON simulation spec drives them, so the AI generates a
+  spec, not code. A perf test fails below 30 fps on a G52 profile.
+
+6.10 ASSESSMENT
+  Item types: MCQ-3, numeric, order, spot-the-bug, short answer, project.
+  Three options where possible; distractors carry a misconception id, so a
+  wrong answer tells the teacher what the student believes. Confidence is
+  captured (1–3) and used to weight the mastery update. Anti-guessing: a
+  "not sure" option counts as an attempt, not a wrong answer. Partial credit
+  for order and multi-part items. Short answers and projects always go to the
+  teacher for confirmation; the AI draft is visible but not final.
+
+6.11 ESCALATION RULES
+  Two wrong in 10 minutes; three in 48 hours; p_mastery < 0.35 after 8
+  attempts; 7-day avoidance; 3 answer-requests in Assess. One mentor card per
+  student per day, with the evidence and one suggested action. No generic
+  "keep going" nudges.
+
+6.12 MEASUREMENT
+  Pre/post on parallel forms (not the same items), delayed post at 4 weeks,
+  a transfer set. Report Hedges' g with a CI and raw mastery gain. Instrument
+  attempts (response, latency, confidence, hint level), mastery snapshots,
+  review log, escalations, AI uses; double-mark 20% for QWK. A pilot with
+  +0.3 on a proximal test and 80% completion is good; +1.5 is novelty.
+
+
+================================================================================
+PART 7 — AI STACK, OCR, TTS AND COST
+================================================================================
+
+7.1 THE RECOMMENDED STACK (OCTOBER 2026)
+  Job                 Default                    Fallback              On-device
+  Ingest / outline    Gemini 3.8 Flash, Batch    DeepSeek V4.1 Flash   PP-OCRv6 + rules
+  Tutor/Imagine/Assess GLM-5.3-Flash             Gemini 3.8 Flash      none
+  Student chat        Claude Haiku 5.5           GPT-6 Luna            rules + 0.6B
+  Guardrail validator GPT-6 Luna, temp 0, JSON   GLM-5.3-Flash         regex + rules
+  Marking draft       Gemini 3.5 Flash-Lite      Qwen3.8 Flash         PP-OCRv6 + teacher
+  TTS                 Google Standard, cached    Azure en-NG (Ezinne)  flutter_tts
+  Embeddings          Gemini Embedding 2         EmbeddingGemma 300M   on-device
+  Teacher escalation  Gemini 4 Argon             GPT-6.1 Sol           none
+
+  Why: GLM-5.3-Flash is the only model that makes generation affordable at
+  7.4k output tokens per pack. Haiku 5.5 and GPT-6 Luna cost the same and sit
+  within 0.7 points; Haiku wins on 1M context, Luna on moderation and batch
+  tooling. Gemini 3.5 Flash-Lite is the cheapest vision model with a measured
+  low failure rate on handwriting.
+
+7.2 THE COST MODEL
+  Assumptions: 500 students, one 13-week term (3.5 months), one lesson pack
+  per student per week, cached system prompts, batch ingest, on-device OCR
+  first pass, TTS cached per pack.
+
+  Stack                                  ₦/student/term   500 students/mo
+  Recommended target (cheap + on-device) 10.65            ₦1,521
+  Recommended quality-first (Balanced)   44.68            ₦6,383
+  Default Gemini Flash + Haiku           278.81           ₦39,830
+
+  The revenue line is about ₦333/student/term. The target and balanced stacks
+  fit; the default stack does not. The target stack is the default; Balanced
+  is a paid upgrade. Cost is a product constraint, not an optimisation.
+
+  Where the money goes on the cheap route ($8.05/term for 500): generation
+  dominates; chat is second; marking is third; TTS is small because it is
+  cached; OCR is near zero because it runs on-device first. Sensitivity:
+  output tokens are the biggest lever; a 20% cut in output length saves more
+  than a 20% cut in input price. Cache the lesson pack, not the chat.
+
+7.3 ROUTING RULES
+  Ingest: batch, off-peak, one call per file, structured JSON outline.
+  Tutor: one call per concept, max 700 output tokens, cache the system
+  prompt and the mentor's file summary.
+  Chat: streaming, max 250 output tokens, no file re-upload; the file summary
+  is cached. Direct-answer requests route to the same model with a different
+  contract and a mandatory log.
+  Assess: generate items in one call per concept; validate each item with a
+  separate cheap call; reject an item with no correct answer or two correct
+  answers.
+  Marking: vision model on a compressed image, rubric in the prompt, JSON
+  out; the teacher confirms. Never auto-publish.
+  Validator: temp 0, JSON schema, checks for answer leakage, unsafe content,
+  unsupported claims, and PII.
+
+7.4 OCR AND HANDWRITING
+  On-device PP-OCRv6 handles the clean, printed page and the first pass on
+  handwriting. The vision model handles the messy page. The teacher sees the
+  cropped question, the AI's transcription and the draft mark side by side;
+  a low-confidence transcription is highlighted, not hidden. Cost per 1,000
+  pages is small relative to a teacher's hour; the failure mode is not cost,
+  it is a confident wrong transcription. Always show the crop.
+
+7.5 TTS
+  Google Standard voices, cached per lesson pack, are the default. Azure
+  en-NG (Ezinne) is the fallback for a warmer Nigerian English. On-device
+  flutter_tts is the offline path and the default for a 10–12 band. No live
+  audio tutoring: it is costly on a 4 GB phone and a bad connection, and the
+  evidence for reading comprehension does not require it. A speaker button
+  reads the current section, highlights the sentence, and stops on tap.
+
+7.6 WHAT RUNS ON A HELIO G85
+  A 0.6B intent classifier, PP-OCRv6, EmbeddingGemma 300M for local search,
+  and a small rules engine. Not a 3B+ LLM: the memory and thermal budget do
+  not fit, and the battery cost is worse than the network cost. The on-device
+  tier is for classification, OCR and cached retrieval, not generation.
+
+7.7 THE FOUR-LAYER GUARDRAIL
+  Layer 1  Input classifier: COPY / PRACTICE / EXPLAIN / UNSAFE. Crisis
+           markers are checked first and short-circuit to a human.
+  Layer 2  System prompt: the tutor contract forbids the final answer, names
+           the source, and requires a question back.
+  Layer 3  Output validator: a second model checks for answer leakage,
+           unsupported claims, unsafe content and PII. A leak triggers one
+           regeneration with a smaller hint; a second leak falls back to a
+           scripted hint.
+  Layer 4  Human: the mentor sees answer requests, repeated leaks and
+           escalations. The teacher is the final check on every mark.
+
+  A system prompt is not a guardrail. The validator is not optional. A
+  validator that fails must fail closed (show the scripted hint), never open.
+
+7.8 PRICE CORRECTIONS IN model_router.dart
+  1  `z-ai/glm-5.3-flash` is listed at $0.0353/$0.0773; published prices are
+     $0.0052/$0.1985 (OpenRouter) or $0.15/$0.50 (Together). Output is
+     understated 2.6–6.5x; the ₦17.98 claim is optimistic.
+  2  `qwen/qwen3.8-27b` is listed at $0.04/$1.35; Groq lists $0.80/$4.00.
+  3  The router has no post-promo Gemini price. A 2027 budget must use
+     $1.50/$7.50 for Gemini 3.8 Flash and $4/$20 for Gemini 4 Argon.
+  4  `gpt-6-luna` at $0.10/$0.50 is correct.
+
+7.9 ARCHITECTURE
+  Ingest -> outline -> generate -> validate -> mentor review -> publish.
+  The mentor's file is chunked, embedded and summarised once; every later
+  call uses the summary and retrieves the relevant chunks. The lesson pack is
+  stored as JSON, versioned, and cached on the device for the week. A publish
+  is an entitlement event: the club sees the accepted items, not the draft.
+  Streaming uses SSE with an 8 s header timeout and a 15 s idle timeout; retry
+  only before the first token; idempotency key on every POST; a non-streamed
+  fallback to the cached pack.
+
+
+================================================================================
+PART 8 — SAFETY, PRIVACY AND COMPLIANCE
+================================================================================
+
+8.1 THE SIX RULES
+  1  Every user under 18 is a child under Nigerian law. NDPA 2023 sets the
+     age of digital consent at 18. Parental consent is the default path.
+  2  The school is the controller; Clubes is the processor. A DPA, a
+     subprocessor list and audit rights are required.
+  3  Collect the minimum: first name or pseudonym, age band, class, club,
+     attempts, artefacts. No address book, no precise location, no DOB, no
+     national ID.
+  4  No student-to-student DMs, ever. Group chat only, mentor as admin, every
+     message reportable, parent can read the club chat.
+  5  The AI is a tool, not a friend, therapist or authority. It labels itself
+     as AI, refuses to claim feelings, and hands crisis messages to a human.
+  6  Consent is a record, not a checkbox: who, for which child, which policy
+     version, when, from what channel, how to revoke.
+
+8.2 NDPA 2023 — WHAT CHANGES THE PRODUCT
+  Lawful basis       Parental consent for a child; school contract/public
+                     interest plus parent notice.
+  Child's data       Under 18; verifiable parental consent; age gate before
+                     account creation.
+  Registration       Controllers of major importance (200+ data subjects in
+                     6 months) must register with the NDPC.
+  DPO                Required for major importance; name and publish.
+  Rights             Access, rectification, deletion, objection, portability;
+                     30-day SLA.
+  Breach             Notify NDPC within 72 hours where there is risk; notify
+                     data subjects without undue delay.
+  Transfer           Adequacy, safeguards or explicit consent; list
+                     subprocessors; SCCs for US model APIs.
+  Security           Encryption in transit and at rest, RLS, least privilege,
+                     audit logs, key rotation.
+  Penalties          Up to 2% of annual gross revenue or ₦10m (major
+                     importance); 1% or ₦2m otherwise.
+
+8.3 THE CONSENT FLOW
+  Child (13) -> age band -> pending account -> WhatsApp/SMS approve link to
+  parent -> parent approves with OTP -> record consent v1, time, channel,
+  parent account -> chat unlocked -> weekly digest -> revoke link.
+  The child never types an email that is then trusted. The link is single-use,
+  expires in 72 hours, bound to the pending account. Revocation downgrades to
+  read-only, never deletes the Logbook. The consent record stores the text
+  version, so a policy change triggers re-consent. A school can hold consent
+  only where it has the legal authority and has given the parent notice.
+
+8.4 SAFEGUARDING
+  Stranger contact     No DMs; group only; mentor admin; report/block on
+                       every message; new members added by mentor or school.
+  Mentor conduct       TRCN number, school confirmation, police character
+                       certificate, two references, code of conduct; parent
+                       can see the chat; audit log.
+  Personal data        Detector for phone numbers, addresses, school names;
+                       warning before send; mentor alert.
+  Bullying             Report to mentor; mute/remove; school escalation; no
+                       public follower graph.
+  Self-harm/abuse      Crisis classifier first; warm off-ramp; local helpline;
+                       notify the designated safeguarding lead; never let the
+                       model counsel alone.
+  Sexual/violent       Input and output moderation; student image upload
+                       blocked by default; mentor uploads scanned.
+  Doxxing/screenshots  Watermark the child's view with club and date; disable
+                       copy on assessment items.
+  Mentor burnout       Cap two clubs per teacher per term; named substitute;
+                       escalation queue with a human owner.
+  Payment fraud        Hosted checkout; no card data in the app; 3-D Secure.
+
+8.5 THE CRISIS PATH
+  Classify before generation. Self-harm, abuse, eating distress, violence and
+  "I want to die" short-circuit. Reply warm and short: "I'm an AI, so I can't
+  keep you safe on my own. Here's a person who can." Name the school's
+  safeguarding lead and a local helpline. Notify a human. Do not diagnose,
+  do not promise confidentiality, do not say "I'm here for you". Log the event
+  in an access-controlled table with a retention rule.
+
+8.6 PLATFORM POLICY
+  Google Play Families: privacy policy; no ads unless Families-certified; no
+  collection beyond core function; no persistent identifiers (AAID, IMEI,
+  MAC); content rating; Families self-certification; only declared SDKs.
+  Practical: no Firebase Analytics advertising features, no Facebook SDK, no
+  ad network. Use a privacy-first crash reporter with PII scrubbing, or none
+  in the first pilot.
+  Apple Kids: no third-party analytics or ads; parental gate before external
+  links, purchases or settings that leave the app; privacy policy.
+  Strictest rule wins: under-18 parental consent, no ads, no behavioural
+  tracking, data minimisation.
+
+8.7 AI-SPECIFIC SAFEGUARDS
+  Hallucinated syllabus   Ground every answer; cite page/chunk; refuse when
+                          the source is silent.
+  Answer leakage          AssistLevel; validator checks the draft for the
+                          final answer; direct path logged.
+  Prompt injection        Treat file text as untrusted; strip instructions;
+                          separate system prompt; validator.
+  PII in a prompt         Redact phone/email/address; use a pseudonym.
+  Provider training       API terms with no training on inputs; document in
+                          the DPA.
+  Deepfake/image gen      No image generation of people; no student photo
+                          upload; mentor photos for marking only.
+  AI as a friend          "I'm an AI"; no emotional dependency language.
+  Bias                    Evaluate on Nigerian English; no AI detectors;
+                          teacher confirms every mark.
+  Cost blowout            Per-school budget, per-mode max tokens, cached
+                          packs, kill switch.
+
+8.8 DATA MODEL AND RLS CHECKLIST
+  [ ] students: school_id, club_id, first_name, age_band; no DOB/address/phone
+  [ ] guardian_consents: student_id, parent_id, policy_version, channel,
+      granted_at, revoked_at, evidence_ref
+  [ ] messages: club_id, sender_id, visibility=group; no recipient_id that
+      could create a DM
+  [ ] submissions: teacher_score is the mark of record; ai_draft_score is
+      nullable; a trigger forbids publishing a draft as final
+  [ ] RLS: student sees own clubs/submissions/group messages; parent sees
+      linked child; mentor sees own clubs; school admin sees aggregate, not
+      raw messages unless safeguarding policy grants it
+  [ ] audit_log append-only; mentors cannot delete messages
+  [ ] ai_events: assist_level, answer_requested, validator_result, model,
+      tokens, cost_ngn, source_refs
+  [ ] backups encrypted; restore tested
+  [ ] retention: active term + 12 months, then archive/delete; deletion in 30
+  [ ] subprocessor list published; model providers named
+
+8.9 LAUNCH GATE
+  NDPC registration, DPO, DPIA; parent consent tested including revoke; no-DM
+  invariant tested at route/API/RLS; crisis path tested with a human on call;
+  mentor verification complete; privacy policy and parent summary; deletion
+  and export tested; Play Families declaration and data safety form; pen test
+  or OWASP ASVS review; incident runbook and named lead.
+
+
+================================================================================
+PART 9 — MONETIZATION AND PAYMENTS
+================================================================================
+
+9.1 WHAT NIGERIAN HOUSEHOLDS ALREADY PAY
+  uLesson is the reference for "an app that teaches my child". Spotify and
+  Netflix anchor the streaming band. School fees anchor the "this is a school
+  cost" band. A parent subscription must be an easier yes than uLesson; a
+  school licence must be small enough that a proprietor can approve it
+  without a board meeting.
+
+9.2 PRICING ARCHITECTURE
+  Product   Buyer       Price                         Billing    Rail
+  Pilot     School      ₦0, one class, one term       Term       —
+  Starter   School      ₦25,000/class/year            Annual     Invoice/DVA
+  School    School      ₦60,000/class/year, min 4     Annual     Invoice/DVA
+  Network   School group ₦45,000/class/year, 12+      Annual     Invoice
+  Tutor     Parent      ₦14,900/year or ₦1,900/month  Annual     Card/transfer/USSD
+  Club      Parent      Mentor sets; floor ₦4,900/term Term      Card/transfer
+  Intern    Student     ₦9,900/year, or free while     Annual     Card
+                        leading a club
+
+  ₦25,000 is the website number a head teacher can approve. ₦60,000 pays for
+  the field visit, marking queue and parent reports. ₦45,000 is the volume
+  price that stops a group negotiating each campus separately. The
+  per-student equivalent is the sales tool: ₦556/student/year at Starter,
+  ₦1,333 at School, against ₦25,000 for uLesson and ₦600,000–1,800,000 for a
+  mid-range school. Put that on the pricing screen, not a feature list.
+  The Intern tier must be repriced: US$50 is ₦66,500/year, 2.7x uLesson and
+  95% of a month's minimum wage. Free for verified student mentors, or ₦9,900.
+
+9.3 THE RAILS
+  Paystack/Flutterwave for cards, transfers and USSD; a dedicated virtual
+  account for school invoices (about 1%, cap ₦300); Remita/PO references for
+  public schools; cash/transfer for the 37% who cannot pay digitally.
+  Google Play charges 15% and is card-only in Nigeria; use it only if the
+  app must sell a digital subscription inside Android, and price the in-app
+  version at ₦17,529 to net ₦14,900. The live 1:1 mentor lesson is exempt if
+  unrecorded; group clubs are not. The parent subscription is web-first.
+  No card data in the app; hosted checkout; 3-D Secure; PCI via the processor.
+
+9.4 PAYWALL UX
+  Two plans, annual default, renewal date visible. "₦1,242/month, billed
+  ₦14,900 today, renews 12 Oct 2027." "Cancel anytime in the app" under the
+  CTA. Test the offer before the layout. No countdown timer, no fake
+  discount, no pre-ticked consent, no buried cancel.
+  Parent pay is a link, not a checkout: the guardian gets a WhatsApp/SMS link
+  with the child's name, club, price, renewal date and 7-day validity; card,
+  transfer and USSD on one page; receipt to the parent; no auto-renew without
+  explicit opt-in.
+  School invoice: one annual invoice, one DVA, one entitlement event.
+  Entitle the cohort when the DVA settles, not when the invoice is raised;
+  7-day grace. Mentor payout: 80/20, weekly, visible net; "Parent pays
+  ₦15,000; platform fee ₦3,000; you receive ₦12,000; paid weekly"; hold
+  refunds 7 days; pay by Paystack Transfer every Friday.
+
+9.5 DARK PATTERNS TO REFUSE
+  Fake urgency, fake social proof, pre-ticked annual renewal, hidden cancel,
+  "are you sure" loops, child-facing upsell, pay-to-continue mid-lesson,
+  dollar pricing for a naira household, card-only checkout. A refund is
+  cheaper than a chargeback; publish the SLA and log every cancellation
+  reason.
+
+9.6 EIGHT PRODUCT CHANGES
+  1  Paywall: two plans, annual default, renewal date.
+  2  Parent pay: a link, not a checkout.
+  3  School invoice: one invoice, one DVA, one entitlement event.
+  4  Mentor payout: 80/20, weekly, visible net.
+  5  Fee-aware price points: ₦1,900 monthly, ₦14,900 annual, ₦15,000/year
+     club; ban one-off tickets in the ₦2,500–4,999 band unless bundled.
+  6  Entitlement service with 7-day offline grace; lapse downgrades to
+     read-only, never deletes the Logbook.
+  7  Dunning, refunds and cancellation: three retries over 10 days, then a
+     transfer link; cancel in two taps; 7-day refund if nothing was posted.
+  8  Android: companion app, not a storefront; school/club payments are
+     real-world services; parent subscription web-first.
+
+9.7 WHAT WOULD CHANGE THIS
+  If school CAC exceeds ₦150,000 and the sales cycle exceeds 90 days, move to
+  a local-government or school-group licence and price per campus. If parent
+  conversion stays below 1% after two offer tests, kill the standalone
+  subscription and bundle Tutor into the school licence. If Play blocks the
+  web-first parent subscription, raise the in-app price or bundle. If mentor
+  supply is the bottleneck, cut the take to 10% for the first 100 mentors for
+  12 months.
+
+
+================================================================================
+PART 10 — GROWTH, ONBOARDING AND RETENTION
+================================================================================
+
+10.1 LANDING PAGE AUDIT
+  Strong: the headline is concrete ("Join a club. Make something real."), the
+  subline names the three differentiators (small groups, real mentors, a
+  verified record), the dark palette and the three-circle logo are distinctive.
+  Weak: the pricing is not on the page, the "Clubs Tutor" vs "Clubs Intern"
+  distinction is unclear, there is no school path, no app screenshot, no
+  mentor face, no proof of a finished artefact, and the only CTA is a waitlist.
+  Fix: add one artefact card, one mentor card, a "For schools" link, and a
+  three-line price explainer ("Free to explore. Clubs set their own price.
+  Schools pay per class, not per child.").
+
+10.2 THE ONBOARDING SPINE
+  The research is consistent: winning flows are 12–25 screens but only 2–4
+  minutes; the questions are about taste, goal and confidence, never
+  demographics; value appears before the paywall; the age gate comes before
+  account creation.
+  The current app ships a shorter 7-screen version:
+    1  Welcome (brand, three proof points, "Find my club")
+    2  Role door (student / parent / mentor)
+    3  Age band (10–12, 13–15, 16–17, 18+)
+    4  Interests (12 options, pick at least one)
+    5  Goal (build / school / portfolio / people)
+    6  Experience (never / tutorials / small / shipped)
+    7  Recommendation + guardian step (under 18) + finish
+  Missing vs the research: the 5-minute win, the reflection screen, the
+  notification ask after the first artefact, and the parent's 5-screen branch.
+  These are the next onboarding slice.
+
+10.3 THE FULL STUDENT SPINE (TARGET)
+  1  Age gate. "How old are you?" 10–13 / 14–17 / 18+. "Younger members need
+     a parent's OK."
+  2  Role door. Me / Me and my parent / I'm a parent.
+  3  Interests. "What could you spend a whole Saturday on?" Pick one.
+  4  Goal. "What do you want to walk away with?" Built / school / portfolio /
+     people.
+  5  Placement. "How much have you done?" Never / tutorials / small / shipped.
+     "This picks your starting point, not your level."
+  6  Reflection. "Got it — we'll start you at Builder and skip the basics."
+  7  Recommendation. "Pixel Forge — build and ship a mobile game. 6 weeks, 4
+     seats left. Mentor: Amara O." "Because you picked Coding and something
+     I built." Join / See others.
+  8  5-minute win. "Make the player jump." One canvas, one hint, ~5 minutes.
+     "That's your first Logbook entry — Amara will verify it this week."
+  9  Notifications. Mentor replies (on), weekly recap (on), not now.
+ 10  Home. Club chat opens with the mentor's welcome; Logbook entry pinned.
+
+  Under-18 path: after the age gate, "Get a grown-up." The child continues
+  through interests, goal, placement and the win while consent is pending.
+  At the end: "We've asked [parent] to approve. You can keep building; you
+  can't post in the club chat until they say yes." The parent gets the child's
+  first name, club, mentor, weekly commitment, price and one Approve button.
+  Approval creates the parent account, links the child and unlocks chat.
+  Teen path: consent asked after the win, read-only access while pending, seat
+  held for 72 hours. Adult path: no consent step; goals become career /
+  portfolio / work / project; price and time on the recommendation.
+  Mentor path (6 screens): what you do; what you could teach in six weeks;
+  when you can show up; verification (ID, reference, portfolio, TRCN); your
+  first session drafted; your club is live with a WhatsApp share link.
+  Parent path (5 screens): who is asking; what the child will do; what it
+  costs; who they will talk to; approve.
+
+10.4 RETENTION LOOPS
+  Loop              Design for Clubes                         Failure mode
+  Weekly streak     Weekly contribution; 2 auto passes/term   A daily streak an
+                    repair with one revision                 exam can break
+  Daily goal        "One contribution a week" + "15 minutes  Minutes with no
+                    on Tutor"; identity first                outcome
+  Club chat         Mentor messages notify; peer messages    Unbatched chat
+                    batch into one daily digest              gets muted
+  Mentor nudges     Seen / stuck / ship templates with a     "Keep going!"
+                    specific next action                     trains ignore
+  Weekly recap      Sunday 18:00: shipped, next, reactions,  Reporting opens
+                    shareable image                          is noise
+  Logbook sharing   Private by default; share one entry,     Public child
+                    not the profile                          profile
+  Certificates      Mentor, company, skills, two artefacts,  Attendance
+                    verification ID                          certificates
+  Leaderboards      None globally; club milestones; private  Ranking children
+                    "you vs last week"                       publicly
+  WhatsApp cards    Each artefact makes a 9:16 card + invite Requiring install
+                    link; no install to view                 breaks the loop
+  Re-engagement     Day 3 mentor nudge; day 7 recap + seat    Messaging a child
+                    held; day 14 next cohort; day 30 parent  directly is a
+                                                             consent problem
+
+10.5 ACQUISITION
+  WhatsApp sharing (96% of online Nigerians 16+), school ambassadors (one
+  teacher per school, free club for their class, honorarium per filled club),
+  mentor referrals, TikTok/Instagram creators (37.4M adults, +56.8% YoY),
+  church/mosque youth groups (trust, wifi, a room), parents' WhatsApp groups,
+  Google search ("free coding club for teenagers in Lagos"), ASO (30-char
+  title, 80-char short description, chat and Logbook screenshots, no ranking
+  claims). Cheap and credible: a teacher with a room, a parent with a group,
+  an artefact a child is proud of. Not credible: billboards, generic Meta ads,
+  "global mentors" a Lagos parent cannot verify.
+
+10.6 METRICS
+  Activation: 5-minute win + joined a club + one message in 72h. Target 15–20%
+  of installs (warm cohorts 35%+).
+  D1/D7/D30: 35% / 18% / 9% (all-app medians 25.4%/—/5.3% iOS,
+  20.2%/—/3.8% Android; clubs justify a premium).
+  Club fill rate 70%. Weekly active club 60%. Lessons/learner/week 2.
+  Mentor first response < 24h (p90 < 48h). Paid conversion 10–13% of
+  activated (~2% of installs). Refund rate < 5%. NPS +40 parent / +30 student.
+  Nearly 30% of annual subscriptions cancel in month one; cheap annual plans
+  retain up to 36% after a year vs 6.7% for high-priced monthly; education has
+  the lowest annual retention of any category. Optimise for the club finishing,
+  not the cheque.
+
+10.7 90-DAY LAUNCH
+  Days 0–30: one private school, two classes, one subject, one mentor; paper
+  consent; baseline pre-test; weekly observation.
+  Days 31–60: fix the top three friction points; run the first photo-marking
+  queue; publish the first Logbook entries; parent WhatsApp group.
+  Days 61–90: second club; measure QWK on 20% double-marked; decide on the
+  paid pilot; publish a one-page case study with the school's permission.
+
+
+================================================================================
+PART 11 — FLUTTER PERFORMANCE AND OFFLINE
+================================================================================
+
+11.1 THE TARGET
+  Redmi 13C: Helio G85, 4 GB RAM, Mali-G52, 720x1600, Android 13/14. The
+  frame budget at 60 fps is 16.6 ms; aim for p90 build < 8 ms and p99 raster
+  < 12 ms. Measure on the device, not a flagship emulator.
+
+11.2 TEN FIXES, RANKED
+  1  Scope AppState rebuilds in chat/composer. Remove per-bubble
+     context.watch; pass isMe/isDark; key bubbles by ValueKey(msg.id); delete
+     the outer RepaintBoundary (ListView already adds per-child boundaries).
+  2  Bottom-anchor the chat. Replace _scrollToEnd/animateTo(maxScrollExtent)
+     with reverse: true + jumpTo(0); move the material shelf to a
+     CustomScrollView sliver; add 30-message pagination at the top.
+  3  SQLite + outbox + optimistic send. Messages and outbox tables; addMessage
+     writes locally with a client_id UUID and status=sending, then enqueues;
+     keep a 200-message window and page older rows.
+  4  Cache parsed markdown per message. Parse once into List<TextSpan> keyed
+     by message id + text scale; replace per-line Row/Expanded with one
+     Text.rich and bullet prefixes.
+  5  DPR-aware decode + disk cache. cacheWidth on every image; memCacheWidth
+     and maxWidthDiskCache; no fade on low-end; imageCache.maximumSizeBytes
+     48–64 MiB on low-end.
+  6  Remove the textScaler clamp; reflow at 2.0. Golden at 1.0/1.5/2.0;
+     TalkBack pass.
+  7  Defer Supabase/DB/TTS past the first frame. Render the cached shell or a
+     skeleton first; init in parallel after the first frame; lazy-init TTS,
+     file picker and image picker.
+  8  SSE + timeouts + non-stream fallback. 8 s header, 15 s idle; retry only
+     before the first token; idempotency key; complete-object JSON parsing;
+     per-mode max tokens; fallback to the cached lesson.
+  9  Size gate + font subset + WebP. R8/shrink, locale filters, subset the
+     bundled fonts, no universal APK, fail CI if arm64 release > 20 MB.
+ 10  Perf harness in CI. 250 messages, 3G profile; p90/p99 FrameTiming
+     thresholds fail the build.
+
+11.3 THE FOUR-STATE OFFLINE CONTRACT
+  ONLINE   Normal. A subtle sync dot, no banner.
+  SLOW     Requests exceed 2 s or the probe is degraded. A thin sun strip:
+           "Slow network — text first." Images become placeholders.
+  OFFLINE  No reachability. A sun strip: "Offline — saved work will send."
+           Lessons cached for the week remain open; the composer accepts a
+           draft and shows "will send".
+  FAILED   A request failed and retry is needed. A red-tinted strip with
+           Retry; the draft is never lost.
+  Rules: probe reachability, not just connectivity_plus's "Wi-Fi"; debounce
+  transitions; flush the outbox on reconnect; idempotency key on every send;
+  conflict rule = server timestamp wins for read, client_id dedupes for
+  write; never show a spinner where a skeleton can teach the layout.
+
+11.4 STARTUP
+  First frame before network: read the cached profile, clubs and last lesson
+  from local storage; render the shell; then init Supabase, the DB and TTS in
+  parallel. Target p90 cold start < 2 s on the Redmi 13C. A returning student
+  should never see the onboarding screen again.
+
+11.5 DO NOT DO
+  No BackdropFilter, glassmorphism or blur in lists. No InkSparkle. No
+  text-scale clamp to make a layout fit. No shrinkWrap + NeverScrollable for a
+  long list inside another scrollable. No jsonDecode of the whole SSE buffer
+  per token. No POST retry after partial output without an idempotency key.
+  No treating "Wi-Fi" as "Supabase reachable". No WorkManager interval under
+  15 minutes. No universal APK. No huge scrollCacheExtent "for smoothness".
+  No flagship-Pixel benchmark deciding a Mali-G52 question.
+
+11.6 THE PROFILE BUG, FIXED
+  `PerformanceProfile.configure()` was called with no arguments, so
+  `deviceMemoryMb` was always null and `_lowEnd` always false. It now reads
+  `PlatformDispatcher.instance.views.first` for pixel ratio and physical size,
+  treats a physical short side <= 800 px with DPR <= 2.25 as low-end, and still
+  accepts an explicit RAM value when a platform can provide one. The app
+  configures it before `runApp` so image decode sizes and cache extents are
+  right on the first frame.
+
+
+================================================================================
+PART 12 — THE NIGERIAN CURRICULUM AND THE SCHOOL
+================================================================================
+
+12.1 STRUCTURE
+  6-3-3-4: six years primary, three JSS, three SS, four tertiary. Basic
+  education is Primary 1–JSS3 (nine years). JSS3 ends with BECE; SS3 ends
+  with WASSCE (WAEC, May/June), NECO (June/July) and/or NABTEB. A student
+  chooses Science, Humanities, Business or Technical/Trade in SS1; English
+  and Mathematics are compulsory for everyone.
+
+12.2 THE 2025 CURRICULUM AND CODES
+  NERDC's revised Basic and Senior Secondary Education curriculum was signed
+  on 8 September 2025, effective from SS1. The app maps to it.
+  Core: ENG, MTH, CHS (Citizenship and Heritage Studies), DGT (Digital
+  Technologies). The fifth compulsory slot is one trade subject, not a fifth
+  academic core; the code comment should say "four core plus one trade".
+  Science/technical: BIO, CHM, PHY, AGR, FMT, PED, HED, FNT, GEO, TDR.
+  Humanities/business: NHS, GOV, CRS, ISS, NLG, FRE, ARB, VAR, MUS, LIT, HMG,
+  CTC, ACC, COM, MKT, ECO.
+  Six trades: TRD-SPV (solar PV), TRD-FDG (fashion), TRD-LSF (livestock),
+  TRD-BTY (beauty), TRD-CHR (computer hardware/GSM), TRD-HCP (horticulture).
+  There is no generic TRD. MTH is the same code at JSS and SS; stitch records.
+  A robotics club maps to DGT + TRD-CHR; fashion to TRD-FDG; solar to TRD-SPV
+  + PHY. The club is extracurricular and still produces evidence against a
+  real subject code.
+
+12.3 THE SCHEME IS A SCHOOL DOCUMENT
+  NERDC publishes the curriculum and topics, not a national 13-week template.
+  Each school writes its own scheme of work; each teacher writes lesson notes
+  and keeps a record of work. The app's TermCalendar stores startDate and
+  teachingWeeks per school; revisionWeek = teachingWeeks + 1 and examWeek =
+  teachingWeeks + 2 are derived. Never hardcode "week 6 is midterm" or "week
+  12 is revision". A teacher who sees Week 12 when their scheme ends in Week
+  10 stops trusting the product.
+
+12.4 CONTINUOUS ASSESSMENT
+  WAEC uses the widely cited 30% CA / 70% exam split; the app uses 0.30 as
+  the WAEC default. NECO's exact weight is not published in a stable,
+  citable form; the app stores null and asks the school. A school may use
+  40/60 or another composition; examWeightOverride exists. Never hardcode 30%.
+
+12.5 GRADE BANDS
+  A1 75–100, B2 70–74, B3 65–69, C4 60–64, C5 55–59, C6 50–54, D7 45–49,
+  E8 40–44, F9 0–39. Credit is A1–C6. Say "5 credits including English and
+  Mathematics", because that is the phrase a parent and an admissions officer
+  use.
+
+12.6 THE TEACHER'S WEEK
+  5–6 periods a day, 35–45 minutes, 4–6 classes, 150–250 students; lesson
+  notes, record of work, CA records, terminal results, parent meetings;
+  ₦25,000–60,000/month in an entry private school (below the ₦70,000 minimum
+  wage); a Transsion Android at 720p and a few hundred naira of data a week.
+  The scarce resource is time and attention. Every feature must save a minute
+  or earn one. A dashboard that requires data entry is a cost; a photo that
+  produces a draft mark is a saving.
+
+12.7 EXAMS AND THE CLUB CALENDAR
+  WASSCE May/June; NECO June/July; BECE at the end of JSS3, usually third
+  term. SS3 clubs stop new content at the mock week and switch to revision.
+  Third term is short and exam-heavy; plan in six-week cycles with one
+  artefact at the end. Ramadan, Eid, Christmas and Easter move the calendar;
+  a per-school TermCalendar handles it, a national template does not.
+
+12.8 LANGUAGE
+  English is the medium of instruction at secondary level; the Nigerian
+  language is a subject (NLG). Pidgin is a lingua franca, not an instruction
+  medium. Do not build a Pidgin tutor mode and call it policy-compliant. Warm
+  Nigerian English in the UI is fine; a hint may code-switch if the mentor
+  allows it. Many students read two to three years below their class level;
+  the reading contract (CEFR A2–B2, 95–98% vocabulary coverage, short
+  sentences) is what makes the Tutor usable without watering down the subject.
+
+12.9 PROCUREMENT
+  Private single campus: proprietor/principal, 2–6 weeks, a term pilot and a
+  parent-facing artefact. Private group: academic director, 1–2 terms,
+  consistency and reporting. Public state: ministry/SUBEB, 3–12 months,
+  alignment and procurement. Federal: FME/UBEC, 6–18 months, national
+  alignment and data residency. Faith-based: education secretary/board, 1–2
+  terms, safeguarding and values fit.
+  The first pilot is a single private school with 1–2 classes. The decision-
+  maker is in the room, the scheme is on paper, the parents are on WhatsApp.
+  Price per class per year, invoiced to the school. ₦25,000/class/year at 40
+  students is ₦625/student/year, ~0.2% of a mid-market school's fees.
+
+12.10 WHAT TO VERIFY BEFORE THE PILOT
+  Exam board(s); term dates and teaching weeks; CA weighting and components;
+  the scheme for the pilot subject/class, week by week; class list with first
+  names and age bands only; safeguarding lead and crisis number; who signs
+  the DPA; controller/processor status; the students' actual devices and
+  shared-phone policy; the mentor's TRCN number.
+
+
+================================================================================
+PART 13 — BUILD PLAN V2 AND CURRENT STATE
+================================================================================
+
+13.1 PRINCIPLES FOR THE BUILD
+  Ship the smallest loop that proves the thesis: one mentor, one class, one
+  subject, one term, one signed artefact per student. Every phase ends with
+  something a teacher can use on a Monday, not a demo.
+
+  Order of work:
+  1  The record (Logbook, mentor verification).
+  2  The lesson (Tutor, Imagine, Assess) grounded in the file.
+  3  The group (chat, no DMs, guardian gate).
+  4  The mentor's time (ingest, marking draft, stuck list).
+  5  The school (coverage, term report, invoice).
+  6  The AI cost and safety (routing, validator, consent).
+  Do not build the marketplace, the global feed or the social graph.
+
+13.2 WHAT IS DONE (23 OCTOBER 2026)
+  Foundation
+    Flutter 3.47 / Dart 3.13 project, Android-first, minSdk 24.
+    Brand system: dark-first theme, light equal, leaf radius, four tones,
+    Bricolage + Figtree bundled, logo vector.
+    Models, seed data, five-tab student shell, mentor home, parent view.
+  Screens
+    Explore, My Clubs, Search, Logbook, Profile, Club Detail, Chat, Lesson,
+    Paywall, Mentor Ingest, Mark Work, Teacher Dashboard, School Pricing,
+    Onboarding.
+  Intelligence
+    Guardrail service with AssistLevel, input classifier, output validator,
+    crisis off-ramp and tests.
+    Mastery engine: BKT-lite, difficulty ladder, FSRS review, age bands;
+    16 tests.
+    Performance profile: real pixel ratio/physical size, low-end heuristic.
+  State and persistence
+    AppState with onboarding answers, age band, interests, goal, experience,
+    recommendation, guardian consent, theme, saved clubs, chat, materials,
+    milestones, logbook, mastery.
+    SharedPreferences persistence for onboarding and theme.
+    main.dart loads prefs before runApp, shows OnboardingScreen or HomeShell,
+    applies status bar and text scale.
+  Verification
+    `flutter analyze` -> No issues found.
+    `flutter test` -> 54 tests passed (curriculum, guardrails, mastery,
+    widget/model/design).
+
+13.3 WHAT IS NEXT, IN ORDER
+  Slice A — The first win and the guardian gate (student)
+    A1  Add a 5-minute win to onboarding: one interactive canvas, one hint,
+        a completion state that writes a draft Logbook entry.
+    A2  Add the reflection screen ("we'll start you at Builder").
+    A3  Add the parent branch (5 screens) and the approve/revoke demo.
+    A4  Gate the chat composer when `needsGuardian`: read-only banner, one
+        "Ask a grown-up" CTA, no send.
+    A5  Add the recommendation card to Explore with "why this club".
+    Acceptance: a new 13-year-old can finish onboarding, see the win, join a
+    free club, and cannot post until a guardian approves.
+
+  Slice B — Listen and imagine (lesson)
+    B1  Wire flutter_tts: speaker on every Tutor section and Assess question;
+        highlight the sentence; stop on tap; offline.
+    B2  Make Imagine interactive: a draggable line-following robot or a
+        balance beam, one "what if" slider, one observation prompt.
+    B3  Wire the mastery engine to the Assess view: rung, p_mastery, next
+        item, review due; show "why this question" to the mentor only.
+    B4  Add the hint ladder UI: hint 1, hint 2, bottom-out; log each level.
+    Acceptance: a student can listen to a Tutor section offline, change one
+    variable in Imagine and see the result, and the Assess difficulty moves
+    after three correct answers.
+
+  Slice C — The mentor's two minutes (mentor)
+    C1  Real file picker: PDF, image, doc, audio, video; size guard.
+    C2  Ingest -> outline -> draft Tutor/Imagine/Assess; accept/edit/reject.
+    C3  Publish accepted items to the club; version the pack.
+    C4  Camera -> crop -> OCR -> draft mark; teacher confirms; never auto.
+    C5  Stuck list: 2-in-10, 3-in-48h, p<0.35, 7-day avoidance; one card.
+    Acceptance: a mentor can turn one PDF into a published lesson in under
+    five minutes and mark one exercise book without typing a mark.
+
+  Slice D — The group that survives a bad network (chat)
+    D1  Reverse list, 30-message pagination, scoped rebuilds, cached spans.
+    D2  Local outbox + optimistic send + retry + idempotency.
+    D3  Four-state offline strip; cached lesson pack for the week.
+    D4  Mentor admin actions: mute, remove, report, pin.
+    Acceptance: airplane mode, send three messages, force-stop, reconnect;
+    all three arrive once, in order, with no duplicate.
+
+  Slice E — The school's view (school)
+    E1  Coverage against the school's scheme and calendar.
+    E2  Class mastery, stuck list, completion, attendance.
+    E3  Term report PDF; parent one-pager.
+    E4  Invoice/DVA entitlement; per-class price.
+    Acceptance: a head teacher can see which week the class is on and who is
+    behind without asking a teacher to fill a form.
+
+  Slice F — The pilot (one school)
+    F1  Supabase auth, RLS, realtime, storage; school/club/student tables.
+    F2  Consent records, DPA, DPIA, NDPC registration.
+    F3  Instrumentation: attempts, mastery, review, AI events, QWK sample.
+    F4  Pre/post parallel forms; 20% double-marked.
+    F5  One-page case study with the school's permission.
+    Acceptance: 30 students, 2 classes, 6 weeks, 80% completion, QWK >= 0.70,
+    zero safety incidents, cost <= ₦45/student/term.
+
+13.4 WHAT NOT TO BUILD YET
+  Open mentor marketplace, public club discovery, student DMs, global
+  leaderboard, AI-generated video, live audio tutoring, AI detector, public
+  child profile, in-app card checkout on Android, multi-school federation,
+  parent social feed, gamified currency.
+
+13.5 THE RISK REGISTER
+  Risk                         Mitigation
+  School sales cycle too long  One private school, one term, proprietor in
+                               the room; price below the board threshold.
+  Mentor time                  2-minute ingest, draft marking, stuck list;
+                               cap two clubs per term.
+  AI cost per student          Target stack, caching, batch, per-mode caps,
+                               kill switch; review monthly.
+  Parent consent friction      Child explores while pending; 72h seat hold;
+                               WhatsApp approve link; read-only chat.
+  Data cost                   40 MB lesson, no autoplay, naira cost shown,
+                               zero-rated list.
+  Device performance           Profile, no blur, cacheWidth, reverse list,
+                               CI perf harness on a G52 profile.
+  Safety incident              No DMs, mentor admin, crisis off-ramp,
+                               safeguarding lead, audit log, insurance.
+  Content quality              Grounded-only, source chip, validator, mentor
+                               accept/edit/reject, QWK.
+  Regulatory                   NDPC registration, DPIA, DPA, consent record,
+                               deletion/export, 72h breach runbook.
+
+
+================================================================================
+PART 14 — ACCEPTANCE TESTS
+================================================================================
+
+14.1 AUTOMATED (must stay green)
+  T1   Subject codes match the NERDC catalogue; no generic TRD; MTH is stable
+       across JSS/SS.
+  T2   TermCalendar derives revision/exam weeks from teachingWeeks; no
+       national 13-week constant.
+  T3   WAEC CA weight is 0.30; NECO is null; a school override wins.
+  T4   Grade bands: A1–C6 are credits; boundaries are correct.
+  T5   Guardrail: a direct-answer request is COPY; an example request is
+       PRACTICE; a crisis message is UNSAFE and short-circuits.
+  T6   Guardrail: a leaking draft is never shown; a validator failure fails
+       closed.
+  T7   Mastery: a correct answer raises p_mastery; a wrong answer never does;
+       a lucky 3-option guess counts less.
+  T8   Mastery: a bottom-out hint does not move mastery.
+  T9   Ladder: four correct for a 10-year-old, three for an adult; two wrong
+       steps down; three wrong escalates; rung stays in band.
+  T10  FSRS: a low-confidence concept returns sooner than a mastered one; a
+       review never lands beyond the term.
+  T11  Onboarding persistence: answers survive a restart; a returning student
+       does not see the intro.
+  T12  Guardian gate: an under-18 without approval cannot send a chat message;
+       approval unlocks; revoke re-locks.
+  T13  Theme: dark is the default; light is legible; the choice persists.
+  T14  PerformanceProfile: a 720x1600 / 2.0x view is low-end; a 1080x2400 /
+       3.0x view is not; an explicit 2 GB value forces low-end.
+
+14.2 MANUAL / DEVICE (Redmi 13C, 3G)
+  M1   Cold start p90 < 2 s; first frame before network.
+  M2   Scroll 250 chat messages; p90 build < 8 ms, p99 raster < 12 ms; no
+       jank.
+  M3   Airplane mode: open a cached lesson, answer three questions, send a
+       message; reconnect; the message sends once.
+  M4   Kill the app mid-quiz; reopen; the attempt and draft survive.
+  M5   Text scale 2.0: no clipped text; every button reachable; TalkBack reads
+       the lesson and the answer options.
+  M6   Switch accounts on a shared phone; no previous student's work visible.
+  M7   A 40 MB lesson downloads with a naira cost shown; no autoplay; a
+       cancelled download leaves no partial file.
+  M8   TTS: speaker reads the section, highlights the sentence, stops on tap,
+       works offline.
+  M9   Imagine: drag/slider changes the result; 30 fps minimum on the G52
+       profile; no shader compilation jank on first open.
+  M10  Mark work: photograph an exercise book, crop, OCR, draft mark, teacher
+       edits and saves; the student sees only the teacher's mark.
+  M11  Parent approve: link opens, OTP, approve, child chat unlocks; revoke
+       re-locks.
+  M12  No-DM invariant: no route, no API, no RLS path from student to student.
+
+14.3 PILOT (6 weeks, 30 students)
+  P1   Activation >= 70% of enrolled students (first win + club + message).
+  P2   Weekly active club >= 60%.
+  P3   One verified artefact per student per cycle.
+  P4   Mentor first response median < 24 h.
+  P5   QWK >= 0.70 on 20% double-marked; teacher confirms 100% of marks.
+  P6   AI cost <= ₦45/student/term (balanced ceiling).
+  P7   Zero safety incidents; zero parent complaints about contact.
+  P8   Pre/post gain >= 0.3 SD on a proximal test; attrition reported.
+  P9   Parent NPS >= +40; student NPS >= +30.
+  P10  School says yes to a paid term.
+
+14.4 THE RELEASE CHECK
+  flutter analyze  -> No issues found.
+  flutter test     -> all passing.
+  flutter build apk --split-per-abi -> arm64 release <= 20 MB.
+  Device smoke test on a Redmi 13C, light and dark, 3G and airplane mode.
+  Privacy policy, consent text, DPA and DPIA signed.
+  No student DM route; crisis path tested with a human on call.
+
+
+================================================================================
+PART 15 — SOURCE INDEX
+================================================================================
+
+15.1 RESEARCH FILES
+  r2-01  Competitor teardown: global AI learning products
+  r2-02  Competitors: clubs, cohorts and marketplaces
+  r2-03  Nigeria market fact base, 2025–2026
+  r2-04  User pain points: what users complain about, and the fix
+  r2-05  Nigeria UI/UX system
+  r2-06  Adaptive learning and age design
+  r2-07  AI models, OCR, TTS and the cost of a term
+  r2-08  Child safety, privacy and compliance
+  r2-09  Monetization and payments
+  r2-10  Growth, onboarding and retention
+  r2-11  Flutter performance and offline architecture
+  r2-12  The Nigerian curriculum, the school and the teacher's week
+
+15.2 PRIMARY SOURCES CITED IN THIS FILE
+  NCC industry statistics — https://www.ncc.gov.ng/statistics-reports/industry-overview
+  StatCounter Nigeria — https://gs.statcounter.com/vendor-market-share/mobile/nigeria
+  World Bank, official exchange rate — https://data.worldbank.org/indicator/PA.NUS.FCRF?locations=NG
+  DataReportal, Digital 2026: Nigeria — https://datareportal.com/reports/digital-2026-nigeria
+  NDPA 2023 / NDPC — https://www.ndpc.gov.ng/
+  NDPC GAID 2025 — https://ndpc.gov.ng/
+  Google Play Families policy — https://support.google.com/googleplay/android-developer/answer/9893335
+  Apple Kids Category — https://developer.apple.com/app-store/kids-apps/
+  UNESCO, Guidance for generative AI in education — https://unesdoc.unesco.org/ark:/48223/pf0000386693
+  NERDC — https://nerdc.gov.ng/
+  Federal Ministry of Education — https://education.gov.ng/
+  WAEC — https://www.waecnigeria.org/
+  NECO — https://www.neco.gov.ng/
+  NABTEB — https://nabteb.gov.ng/
+  TRCN — https://trcn.gov.ng/
+  UBEC — https://ubec.gov.ng/
+  UNICEF Nigeria, education — https://www.unicef.org/nigeria/education
+  World Bank, Nigeria — https://www.worldbank.org/en/country/nigeria
+  Flutter performance — https://docs.flutter.dev/perf/best-practices
+  Flutter app size — https://docs.flutter.dev/perf/app-size
+  Flutter text scaling — https://docs.flutter.dev/ui/accessibility-and-internationalization/text-scaling
+  Supabase RLS — https://supabase.com/docs/guides/auth/row-level-security
+  Paystack security — https://paystack.com/security
+
+15.3 THE ONE-PAGE PITCH
+  Clubes turns a mentor's own material into a Tutor lesson, an Imagine
+  simulation and an Assess quiz, runs it in a WhatsApp-style group with no
+  student DMs, and puts every finished piece of work in a mentor-verified
+  Logbook. The teacher never writes a lesson from scratch and never types a
+  mark. The AI teaches, not answers; a direct-answer request is recorded and
+  visible. It maps to the NERDC 2025 curriculum and the school's own calendar,
+  runs on a Redmi 13C on a bad connection, and costs the school ₦25,000 per
+  class per year — about ₦625 per child. The buyer is the school, the veto is
+  the parent, and the product is the record.
+
+================================================================================
+END OF CONSOLIDATED RESEARCH
+================================================================================
+
+
+
+

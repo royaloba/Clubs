@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Clubes network security config.
+
+  HTTPS only by default. The two cleartext exceptions are the two hosts a
+  student might legitimately hit on a campus or school network that still
+  runs an internal proxy. Add more here rather than turning on
+  usesCleartextTraffic globally.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Local development / staging. Remove before a public release. -->
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">localhost</domain>
+    </domain-config>
+</network-security-config>

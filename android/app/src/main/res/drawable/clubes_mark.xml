@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Clubs mark: three overlapping circles (blue / pink / sun) in a
+     38x30 box, exactly as the landing page draws them. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="152dp"
+    android:height="120dp"
+    android:viewportWidth="38"
+    android:viewportHeight="30">
+    <path
+        android:fillColor="#3B3BF5"
+        android:pathData="M0,15 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+    <path
+        android:fillColor="#FF6FA5"
+        android:pathData="M8,15 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+    <path
+        android:fillColor="#FFCF33"
+        android:pathData="M16,15 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+</vector>
